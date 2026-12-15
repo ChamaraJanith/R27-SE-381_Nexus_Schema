@@ -1,0 +1,12 @@
+/* Global Tailwind v4 entrypoint and dark-theme base viewport defaults. */
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background-color: #020617;
+  color: #f1f5f9;
+}
