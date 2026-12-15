@@ -1,0 +1,162 @@
+/**
+ * Tab 4 — Component 2 Guardrails & Human-in-the-Loop (HITL) Quarantine Panel.
+ * Displays engine-aware type consensus / PII masking rules and allows operators
+ * to approve or reject quarantined records persisted in `nexus_metadata`.
+ */
+
+import { AlertTriangle, CheckCircle2, XCircle, ShieldCheck } from 'lucide-react';
+import { useNexusStore } from '../../store/useNexusStore';
+
+/** Renders Component 2 guardrail rules and the interactive HITL quarantine queue. */
+export function C2GuardrailsPanel() {
+    const c2Rules = useNexusStore((s) => s.c2Rules);
+    const quarantineRecords = useNexusStore((s) => s.quarantineRecords);
+    const resolvingIds = useNexusStore((s) => s.resolvingQuarantineIds);
+    const resolveQuarantineRecord = useNexusStore((s) => s.resolveQuarantineRecord);
+
+    return (
+        <div className="space-y-6">
+            {/* Type Consensus & Privacy Guardrails Table */}
+            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                <div className="p-5 border-b border-slate-800">
+                    <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                        <ShieldCheck className="w-5 h-5 text-teal-400" />
+                        Component 2: Engine-Aware Type Consensus &amp; Privacy Guardrails
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                        Enforces lossless precision/temporal rules, Cassandra UNSET omission, and NIST SP 800-38G FF1 masking.
+                    </p>
+                </div>
+
+                {c2Rules.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-500">
+                        No Component 2 guardrail rules generated yet. Execute a migration job to view active type consensus &amp; PII policies.
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-950 text-slate-400 uppercase">
+                                <tr>
+                                    <th className="px-4 py-3">Entity.Column</th>
+                                    <th className="px-4 py-3">Source Type</th>
+                                    <th className="px-4 py-3">Target Type</th>
+                                    <th className="px-4 py-3">Guardrail &amp; Fallback Policy</th>
+                                    <th className="px-4 py-3">PII Strategy</th>
+                                    <th className="px-4 py-3">Conf.</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-800">
+                                {c2Rules.map((rule) => (
+                                    <tr key={rule.rule_id} className="hover:bg-slate-800/40">
+                                        <td className="px-4 py-3 font-mono text-teal-300">
+                                            {rule.entity}.{rule.column}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-300">{rule.source_type}</td>
+                                        <td className="px-4 py-3 text-purple-300 font-medium">{rule.target_type}</td>
+                                        <td className="px-4 py-3 text-slate-300">{rule.guardrail_applied}</td>
+                                        <td className="px-4 py-3">
+                                            <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300 font-mono">
+                                                {rule.pii_strategy}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-emerald-400 font-semibold">
+                                            {(rule.confidence * 100).toFixed(0)}%
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {/* Explainable Quarantine Store (HITL) */}
+            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                <div className="p-5 border-b border-slate-800">
+                    <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-400" />
+                        Explainable Quarantine Store (Human-in-the-Loop Review)
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                        Persisted in PostgreSQL (nexus_metadata.quarantine_records). Approving or rejecting updates the database directly.
+                    </p>
+                </div>
+
+                {quarantineRecords.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-500">
+                        Quarantine queue is empty. Any anomalous or low-confidence records will appear here for HITL review.
+                    </div>
+                ) : (
+                    <div className="divide-y divide-slate-800">
+                        {quarantineRecords.map((row) => {
+                            // Disable action buttons while a PATCH request is active for this record.
+                            const isBusy = Boolean(resolvingIds[row.quarantine_id]);
+                            return (
+                                <div
+                                    key={row.quarantine_id}
+                                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                                >
+                                    <div className="space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                                            <span className="font-mono font-bold text-amber-400">
+                                                {row.quarantine_id}
+                                            </span>
+                                            <span className="text-slate-500">•</span>
+                                            <span className="font-mono text-slate-200">{row.entity_path}</span>
+                                            <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/30">
+                                                Confidence: {(row.confidence_score * 100).toFixed(0)}%
+                                            </span>
+                                        </div>
+                                        <div className="font-mono text-xs bg-slate-950 px-3 py-1.5 rounded border border-slate-800 text-slate-300">
+                                            {row.raw_payload}
+                                        </div>
+                                        <p className="text-xs text-slate-400">
+                                            <strong className="text-slate-300">AI Reasoning:</strong>{' '}
+                                            {row.conflict_reason}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        {row.resolution_status === 'PENDING' ? (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    disabled={isBusy}
+                                                    onClick={() =>
+                                                        void resolveQuarantineRecord(row.quarantine_id, 'APPROVED')
+                                                    }
+                                                    className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-50 border border-emerald-500/40 text-emerald-300 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Load
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={isBusy}
+                                                    onClick={() =>
+                                                        void resolveQuarantineRecord(row.quarantine_id, 'REJECTED')
+                                                    }
+                                                    className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-50 border border-rose-500/40 text-rose-300 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <XCircle className="w-3.5 h-3.5" /> Drop Record
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <span
+                                                className={`px-3 py-1 rounded-full text-xs font-semibold ${row.resolution_status === 'APPROVED'
+                                                        ? 'bg-emerald-500/20 text-emerald-300'
+                                                        : 'bg-rose-500/20 text-rose-300'
+                                                    }`}
+                                            >
+                                                {row.resolution_status}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
