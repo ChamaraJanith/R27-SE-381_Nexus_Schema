@@ -34,7 +34,7 @@ export function TabNav() {
     );
 
     return (
-        <nav className="border-b border-slate-800 bg-slate-900/40 px-6 flex gap-1 overflow-x-auto">
+        <nav className="border-b border-slate-800 bg-slate-900/40 px-6 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.key;

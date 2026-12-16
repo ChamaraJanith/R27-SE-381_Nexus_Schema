@@ -6,6 +6,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.core.config import settings
 from app.core.database import init_metadata_db
+from app.core.azure_vm_service import (
+    clear_cached_token,
+    get_azure_vm_status,
+    get_azure_vm_uptime,
+    start_device_code_auth,
+    trigger_azure_vm_power,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +102,52 @@ class VmInfraStatusResponse(BaseModel):
 class VmContainerToggleRequest(BaseModel):
     """Requested lifecycle transition for a whitelisted VM database container."""
     action: Literal["start", "stop"]
+
+
+class VmPowerStatusResponse(BaseModel):
+    """Azure Resource Manager authentication and power state for the shared VM."""
+    configured: bool
+    authenticated: bool
+    auth_method: str
+    vm_name: str
+    resource_group: str
+    power_state: str
+    auth_error: str | None = None
+
+
+class VmDeviceCodeResponse(BaseModel):
+    """Microsoft OAuth2 Device Code prompt details shown in the UI."""
+    user_code: str
+    verification_uri: str
+    expires_in: int
+    message: str
+
+
+class VmPowerActionRequest(BaseModel):
+    """Requested Azure VM power transition (`start` or billing-free `deallocate`)."""
+    action: Literal["start", "deallocate"]
+
+
+class VmDailyUptimeItem(BaseModel):
+    """Total VM running seconds for a single local calendar day."""
+    date: str
+    seconds: int
+
+
+class VmPowerEventItem(BaseModel):
+    """Succeeded Azure Activity Log start/deallocate event for the VM."""
+    action: str
+    timestamp: str
+    caller: str
+
+
+class VmUptimeResponse(BaseModel):
+    """Daily Azure VM uptime summary computed from Azure Activity Log."""
+    today_seconds: int
+    current_session_seconds: int
+    daily_history: list[VmDailyUptimeItem]
+    recent_events: list[VmPowerEventItem]
+    source: str
 
 
 def _run_ssh_command(cmd: str) -> str:
@@ -263,3 +316,52 @@ async def toggle_vm_engine(
                 f"| Error log: {exc}"
             ),
         ) from exc
+
+
+@router.get("/vm/status", response_model=VmPowerStatusResponse)
+async def get_vm_power_status() -> VmPowerStatusResponse:
+    """Return Azure ARM sign-in status and live VM power state."""
+    try:
+        data = await get_azure_vm_status()
+        return VmPowerStatusResponse(**data)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/vm/auth/start", response_model=VmDeviceCodeResponse)
+async def start_vm_azure_auth() -> VmDeviceCodeResponse:
+    """Initiate Microsoft Device Code login so the user can sign in from the UI."""
+    try:
+        data = await start_device_code_auth()
+        return VmDeviceCodeResponse(**data)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/vm/auth/logout")
+async def logout_vm_azure_auth() -> dict[str, bool]:
+    """Clear any locally cached Azure ARM token."""
+    clear_cached_token()
+    return {"ok": True}
+
+
+@router.post("/vm/power", response_model=VmPowerStatusResponse)
+async def control_vm_power(payload: VmPowerActionRequest) -> VmPowerStatusResponse:
+    """Start or deallocate the Azure VM directly via Azure Resource Manager."""
+    try:
+        data = await trigger_azure_vm_power(payload.action)
+        return VmPowerStatusResponse(**data)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/vm/uptime", response_model=VmUptimeResponse)
+async def get_vm_uptime() -> VmUptimeResponse:
+    """Return today's and 7-day daily VM uptime from Azure Activity Log."""
+    try:
+        data = await get_azure_vm_uptime(days=7)
+        return VmUptimeResponse(**data)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

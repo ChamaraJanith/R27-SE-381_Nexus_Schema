@@ -4,16 +4,22 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Database, RefreshCw, AlertCircle, X, Play } from 'lucide-react';
+import { Database, RefreshCw, AlertCircle, X, Play, Square, Server } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
 import { splitErrorDetail } from '../../services/nexusApi';
 import { VmEngineDrawer } from '../VmEngineDrawer';
+import { AzureVmDrawer } from '../AzureVmDrawer';
 
 /** Header bar that automatically probes backend availability on initial mount. */
 export function TopHeader() {
     const [isVmDrawerOpen, setIsVmDrawerOpen] = useState(false);
+    const [isAzureVmDrawerOpen, setIsAzureVmDrawerOpen] = useState(false);
     const [startingBackend, setStartingBackend] = useState(false);
+    const [stoppingBackend, setStoppingBackend] = useState(false);
     const backendOnline = useNexusStore((s) => s.backendOnline);
+    const apiServerRunning = useNexusStore((s) => s.apiServerRunning);
+    const vmPowerState = useNexusStore((s) => s.vmPowerState);
+    const setVmPowerState = useNexusStore((s) => s.setVmPowerState);
     const apiError = useNexusStore((s) => s.apiError);
     const direction = useNexusStore((s) => s.direction);
     const currentJobId = useNexusStore((s) => s.currentJobId);
@@ -36,11 +42,11 @@ export function TopHeader() {
                 );
                 return;
             }
-            // Poll briefly while Uvicorn boots so the header updates without a manual refresh.
-            for (let i = 0; i < 8; i += 1) {
+            // Poll while Uvicorn boots (up to ~10s to cover the 5s DB connect timeout when VM is off).
+            for (let i = 0; i < 12; i += 1) {
                 await new Promise((r) => setTimeout(r, 800));
                 await pingBackend();
-                if (useNexusStore.getState().backendOnline) {
+                if (useNexusStore.getState().apiServerRunning) {
                     break;
                 }
             }
@@ -52,6 +58,31 @@ export function TopHeader() {
             );
         } finally {
             setStartingBackend(false);
+        }
+    };
+
+    const handleStopBackend = async () => {
+        if (stoppingBackend) return;
+        setStoppingBackend(true);
+        try {
+            const res = await fetch('/__dev/stop-backend', { method: 'POST' });
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                setApiError(
+                    errBody.error ||
+                        `Could not stop backend automatically (HTTP ${res.status}).`
+                );
+                return;
+            }
+            await pingBackend();
+        } catch (err: unknown) {
+            setApiError(
+                err instanceof Error
+                    ? `Failed to stop backend. | Error log: ${err.message}`
+                    : 'Failed to stop backend.'
+            );
+        } finally {
+            setStoppingBackend(false);
         }
     };
     const clearError = useNexusStore((s) => s.clearError);
@@ -97,23 +128,76 @@ export function TopHeader() {
 
                     <button
                         type="button"
+                        onClick={() => setIsAzureVmDrawerOpen(true)}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
+                            vmPowerState === 'running'
+                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                                : vmPowerState === 'starting' || vmPowerState === 'deallocating'
+                                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                                    : vmPowerState === 'deallocated' || vmPowerState === 'stopped'
+                                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                                        : 'border-indigo-500/40 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
+                        }`}
+                        title="Start/Deallocate Azure VM and view daily uptime"
+                    >
+                        <span
+                            className={`w-2 h-2 rounded-full ${
+                                vmPowerState === 'running'
+                                    ? 'bg-emerald-400'
+                                    : vmPowerState === 'starting' || vmPowerState === 'deallocating'
+                                        ? 'bg-amber-400 animate-pulse'
+                                        : vmPowerState === 'deallocated' || vmPowerState === 'stopped'
+                                            ? 'bg-rose-400'
+                                            : 'bg-indigo-400'
+                            }`}
+                        />
+                        <Server className="w-3.5 h-3.5" />
+                        <span>
+                            Azure VM
+                            {vmPowerState === 'running'
+                                ? ' · ON'
+                                : vmPowerState === 'deallocated' || vmPowerState === 'stopped'
+                                    ? ' · OFF'
+                                    : vmPowerState === 'starting'
+                                        ? ' · Starting'
+                                        : vmPowerState === 'deallocating'
+                                            ? ' · Stopping'
+                                            : ''}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
                         onClick={() => setIsVmDrawerOpen(true)}
                         className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer"
                     >
                         VM Engines (7)
                     </button>
 
-                    {!backendOnline && import.meta.env.DEV && (
-                        <button
-                            type="button"
-                            onClick={() => void handleStartBackend()}
-                            disabled={startingBackend}
-                            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                            title="Launch local FastAPI Uvicorn server from Vite dev mode"
-                        >
-                            <Play className="w-3 h-3" />
-                            {startingBackend ? 'Starting Backend...' : 'Start Backend'}
-                        </button>
+                    {import.meta.env.DEV && (
+                        apiServerRunning ? (
+                            <button
+                                type="button"
+                                onClick={() => void handleStopBackend()}
+                                disabled={stoppingBackend}
+                                className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                title="Stop local FastAPI Uvicorn server"
+                            >
+                                <Square className="w-3 h-3" />
+                                {stoppingBackend ? 'Stopping...' : 'Stop Backend'}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => void handleStartBackend()}
+                                disabled={startingBackend}
+                                className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                title="Launch local FastAPI Uvicorn server from Vite dev mode"
+                            >
+                                <Play className="w-3 h-3" />
+                                {startingBackend ? 'Starting Backend...' : 'Start Backend'}
+                            </button>
+                        )
                     )}
 
                     <button
@@ -121,15 +205,25 @@ export function TopHeader() {
                         onClick={() => void pingBackend()}
                         className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 transition cursor-pointer ${backendOnline
                                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                                : apiServerRunning
+                                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                             }`}
                         title="Click to re-check FastAPI backend status"
                     >
                         <span
-                            className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-emerald-400' : 'bg-rose-400'
+                            className={`w-2 h-2 rounded-full ${backendOnline
+                                    ? 'bg-emerald-400'
+                                    : apiServerRunning
+                                        ? 'bg-amber-400'
+                                        : 'bg-rose-400'
                                 }`}
                         />
-                        {backendOnline ? 'FastAPI Online' : 'Backend Offline'}
+                        {backendOnline
+                            ? 'FastAPI Online'
+                            : apiServerRunning
+                                ? 'API Up · DB Offline'
+                                : 'Backend Offline'}
                         <RefreshCw className="w-3 h-3 ml-1 opacity-75" />
                     </button>
                 </div>
@@ -167,6 +261,13 @@ export function TopHeader() {
                 isOpen={isVmDrawerOpen}
                 onClose={() => setIsVmDrawerOpen(false)}
                 onPostgresReady={handlePostgresReady}
+            />
+
+            <AzureVmDrawer
+                isOpen={isAzureVmDrawerOpen}
+                onClose={() => setIsAzureVmDrawerOpen(false)}
+                onPowerStateChange={setVmPowerState}
+                onRefreshHealth={handlePostgresReady}
             />
         </>
     );

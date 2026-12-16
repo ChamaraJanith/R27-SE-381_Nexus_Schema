@@ -64,7 +64,9 @@ R27-SE-381_Nexus_Schema/
 
 ---
 
-### 2. Start the FastAPI Backend
+### 2. First-Time Backend Setup (Required Once Per Machine)
+
+> **Note:** `backend/.venv/` and `backend/.env` are excluded from Git (`.gitignore`). A teammate cloning the repo for the first time **must** complete this step once before the UI **Start Backend** button can launch FastAPI.
 
 Open a **PowerShell** terminal in the repository root:
 
@@ -135,9 +137,27 @@ npm run dev
 ```
 
 Open `http://localhost:5173` in your browser:
-1. If FastAPI is not running yet, click **Start Backend** in the top header (local Vite dev mode launches `uvicorn` automatically without needing a second terminal).
+1. If FastAPI is not running yet, click **Start Backend** in the top header (local Vite dev mode launches `uvicorn` from `backend/.venv` automatically without needing a second terminal).
 2. Click **VM Engines (7)** in the top header to turn **ON** `PostgreSQL 16 (nexus_postgres)` and any of the 7 Docker DB engines directly from the UI.
 3. Once `nexus_postgres` is running, the top header automatically updates to **FastAPI Online**.
+
+### Daily Launch (After First-Time Setup)
+
+Once `backend/.venv`, `backend/.env`, `frontend/node_modules`, and Tailscale are set up, you only need one command:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Then use **Start Backend** and **VM Engines (7)** directly in the browser header.
+
+### Common First-Time Troubleshooting
+
+- **Clicking `Start Backend` shows `.venv is missing`**: Run `python -m venv .venv` and `pip install -r requirements.txt` inside `backend/`.
+- **Backend crashes on startup**: Check `backend/.env` exists (copied from `backend/.env.example`) and special characters in `METADATA_DB_URL` passwords are URL-encoded (e.g., `!` -> `%21`).
+- **`Azure VM unreachable` / `VM SSH unreachable`**: Ensure the Azure VM is started, Tailscale VPN is connected (`ping 100.89.18.35`), and `AZURE_VM_*` values are set in `backend/.env`.
+- **`Metadata database (nexus_postgres) is currently stopped`**: Open **VM Engines (7)** in the top header and toggle **PostgreSQL 16** ON.
 
 ---
 
