@@ -3,17 +3,45 @@
  * migration component flow, backend health status, and dismissible API errors.
  */
 
-import { useEffect } from 'react';
-import { Database, RefreshCw, AlertCircle, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Database, RefreshCw, AlertCircle, X, Play } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
+import { splitErrorDetail } from '../../services/nexusApi';
+import { VmEngineDrawer } from '../VmEngineDrawer';
 
 /** Header bar that automatically probes backend availability on initial mount. */
 export function TopHeader() {
+    const [isVmDrawerOpen, setIsVmDrawerOpen] = useState(false);
+    const [startingBackend, setStartingBackend] = useState(false);
     const backendOnline = useNexusStore((s) => s.backendOnline);
     const apiError = useNexusStore((s) => s.apiError);
     const direction = useNexusStore((s) => s.direction);
     const currentJobId = useNexusStore((s) => s.currentJobId);
     const pingBackend = useNexusStore((s) => s.pingBackend);
+    const handlePostgresReady = useCallback(() => {
+        void pingBackend();
+    }, [pingBackend]);
+
+    const handleStartBackend = async () => {
+        if (startingBackend) return;
+        setStartingBackend(true);
+        try {
+            const res = await fetch('/__dev/start-backend', { method: 'POST' });
+            if (!res.ok) {
+                return;
+            }
+            // Poll briefly while Uvicorn boots so the header updates without a manual refresh.
+            for (let i = 0; i < 8; i += 1) {
+                await new Promise((r) => setTimeout(r, 800));
+                await pingBackend();
+                if (useNexusStore.getState().backendOnline) {
+                    break;
+                }
+            }
+        } finally {
+            setStartingBackend(false);
+        }
+    };
     const clearError = useNexusStore((s) => s.clearError);
     const setActiveTab = useNexusStore((s) => s.setActiveTab);
 
@@ -57,6 +85,27 @@ export function TopHeader() {
 
                     <button
                         type="button"
+                        onClick={() => setIsVmDrawerOpen(true)}
+                        className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer"
+                    >
+                        VM Engines (7)
+                    </button>
+
+                    {!backendOnline && import.meta.env.DEV && (
+                        <button
+                            type="button"
+                            onClick={() => void handleStartBackend()}
+                            disabled={startingBackend}
+                            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                            title="Launch local FastAPI Uvicorn server from Vite dev mode"
+                        >
+                            <Play className="w-3 h-3" />
+                            {startingBackend ? 'Starting Backend...' : 'Start Backend'}
+                        </button>
+                    )}
+
+                    <button
+                        type="button"
                         onClick={() => void pingBackend()}
                         className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 transition cursor-pointer ${backendOnline
                                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
@@ -74,23 +123,39 @@ export function TopHeader() {
                 </div>
             </header>
 
-            {/* Global dismissible error banner surfaced by store API/WebSocket actions */}
-            {apiError && (
-                <div className="bg-rose-950/80 border-b border-rose-800/70 px-6 py-2.5 flex items-center justify-between gap-4 text-xs text-rose-200">
-                    <div className="flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                        <span>{apiError}</span>
+            {/* Global dismissible error banner: plain-English reason first, technical error log below */}
+            {apiError && (() => {
+                const { reason, rawLog } = splitErrorDetail(apiError);
+                return (
+                    <div className="bg-rose-950/80 border-b border-rose-800/70 px-6 py-2.5 flex items-start justify-between gap-4 text-xs text-rose-100">
+                        <div className="flex items-start gap-2 min-w-0">
+                            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                                <p className="font-medium">{reason}</p>
+                                {rawLog && (
+                                    <p className="mt-1 font-mono text-[11px] text-rose-300/80 break-all">
+                                        Error log: {rawLog}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={clearError}
+                            className="text-rose-300 hover:text-white p-1 cursor-pointer shrink-0"
+                            aria-label="Dismiss error"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        onClick={clearError}
-                        className="text-rose-300 hover:text-white p-1 cursor-pointer"
-                        aria-label="Dismiss error"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-            )}
+                );
+            })()}
+
+            <VmEngineDrawer
+                isOpen={isVmDrawerOpen}
+                onClose={() => setIsVmDrawerOpen(false)}
+                onPostgresReady={handlePostgresReady}
+            />
         </>
     );
 }
