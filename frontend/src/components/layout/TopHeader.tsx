@@ -95,21 +95,21 @@ export function TopHeader() {
 
     return (
         <>
-            <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <header className="border-b border-slate-200/90 dark:border-[#1b2f5c] bg-white/85 dark:bg-[#09122b]/90 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-4 transition-colors duration-250">
                 <button
                     type="button"
                     onClick={() => setActiveTab('overview')}
-                    className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 rounded-lg"
-                    title="Return to NEXUS Overview"
+                    className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-sky-400 rounded-lg"
+                    title="Return to NEXUS Schema Overview"
                 >
-                    <div className="p-2 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-400 group-hover:border-teal-400 transition">
+                    <div className="p-2 rounded-lg bg-blue-500/10 dark:bg-sky-500/15 border border-blue-500/25 dark:border-sky-400/35 text-blue-600 dark:text-sky-400 group-hover:border-blue-500 dark:group-hover:border-sky-300 transition">
                         <Database className="w-6 h-6" />
                     </div>
                     <div>
-                        <h1 className="text-lg font-bold tracking-tight text-white">
-                            NEXUS <span className="text-teal-400">Agentic DB Migrator</span>
+                        <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                            NEXUS Schema <span className="text-blue-600 dark:text-sky-400">Agentic DB Migrator</span>
                         </h1>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-slate-600 dark:text-blue-200/70">
                             Bi-Directional SQL ↔ NoSQL Conversion &amp; Semantic Preservation Engine
                         </p>
                     </div>
@@ -117,12 +117,12 @@ export function TopHeader() {
 
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                     {currentJobId && (
-                        <span className="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 font-mono text-slate-300">
+                        <span className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#0e1b3d] border border-slate-200 dark:border-[#243d78] font-mono text-slate-700 dark:text-blue-100">
                             Job: {currentJobId.slice(0, 8)}
                         </span>
                     )}
 
-                    <span className="px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 font-medium">
+                    <span className="px-3 py-1.5 rounded-full bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/25 dark:border-indigo-400/35 text-indigo-700 dark:text-indigo-200 font-medium">
                         {direction === 'SQL_TO_NOSQL' ? 'Flow: C1 → C3 → C2' : 'Flow: C1 → C4 → C2'}
                     </span>
 
@@ -169,11 +169,22 @@ export function TopHeader() {
                     <button
                         type="button"
                         onClick={() => setIsVmDrawerOpen(true)}
-                        className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer"
+                        className="rounded-lg border border-cyan-600/35 dark:border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer"
                     >
                         VM Engines (7)
                     </button>
 
+                    {!backendOnline && import.meta.env.DEV && (
+                        <button
+                            type="button"
+                            onClick={() => void handleStartBackend()}
+                            disabled={startingBackend}
+                            className="rounded-lg border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                            title="Launch local FastAPI Uvicorn server from Vite dev mode"
+                        >
+                            <Play className="w-3 h-3" />
+                            {startingBackend ? 'Starting Backend...' : 'Start Backend'}
+                        </button>
                     {import.meta.env.DEV && (
                         apiServerRunning ? (
                             <button
@@ -204,6 +215,8 @@ export function TopHeader() {
                         type="button"
                         onClick={() => void pingBackend()}
                         className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 transition cursor-pointer ${backendOnline
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
                                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                                 : apiServerRunning
                                     ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
@@ -212,6 +225,7 @@ export function TopHeader() {
                         title="Click to re-check FastAPI backend status"
                     >
                         <span
+                            className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'
                             className={`w-2 h-2 rounded-full ${backendOnline
                                     ? 'bg-emerald-400'
                                     : apiServerRunning
@@ -233,13 +247,13 @@ export function TopHeader() {
             {apiError && (() => {
                 const { reason, rawLog } = splitErrorDetail(apiError);
                 return (
-                    <div className="bg-rose-950/80 border-b border-rose-800/70 px-6 py-2.5 flex items-start justify-between gap-4 text-xs text-rose-100">
+                    <div className="bg-rose-50 dark:bg-rose-950/80 border-b border-rose-200 dark:border-rose-800/70 px-6 py-2.5 flex items-start justify-between gap-4 text-xs text-rose-800 dark:text-rose-100">
                         <div className="flex items-start gap-2 min-w-0">
-                            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                            <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
                             <div className="min-w-0">
                                 <p className="font-medium">{reason}</p>
                                 {rawLog && (
-                                    <p className="mt-1 font-mono text-[11px] text-rose-300/80 break-all">
+                                    <p className="mt-1 font-mono text-[11px] text-rose-600/85 dark:text-rose-300/80 break-all">
                                         Error log: {rawLog}
                                     </p>
                                 )}
@@ -248,7 +262,7 @@ export function TopHeader() {
                         <button
                             type="button"
                             onClick={clearError}
-                            className="text-rose-300 hover:text-white p-1 cursor-pointer shrink-0"
+                            className="text-rose-600 hover:text-rose-900 dark:text-rose-300 dark:hover:text-white p-1 cursor-pointer shrink-0"
                             aria-label="Dismiss error"
                         >
                             <X className="w-4 h-4" />

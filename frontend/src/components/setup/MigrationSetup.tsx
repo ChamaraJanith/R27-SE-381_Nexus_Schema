@@ -41,12 +41,12 @@ export function MigrationSetup() {
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
+            <div className="lg:col-span-2 bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl p-6 space-y-6 shadow-sm dark:shadow-none">
                 <div>
-                    <h2 className="text-base font-semibold text-white">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                         Configure Bidirectional Migration Pipeline
                     </h2>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-1">
                         Each run executes one explicit direction across 3 SQL and 4 NoSQL paradigms.
                     </p>
                 </div>
@@ -57,8 +57,8 @@ export function MigrationSetup() {
                         type="button"
                         onClick={() => setDirection('SQL_TO_NOSQL')}
                         className={`p-4 rounded-xl border text-left transition cursor-pointer ${direction === 'SQL_TO_NOSQL'
-                                ? 'bg-teal-500/10 border-teal-500 text-white'
-                                : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                                ? 'bg-blue-50 dark:bg-sky-500/15 border-blue-500 dark:border-sky-400 text-slate-900 dark:text-white'
+                                : 'bg-slate-50 dark:bg-[#07102a] border-slate-200 dark:border-[#1b2f5c] text-slate-600 dark:text-blue-200/70 hover:border-blue-300 dark:hover:border-blue-400/40'
                             }`}
                     >
                         <div className="font-semibold text-sm">Forward: SQL → NoSQL</div>
@@ -71,8 +71,8 @@ export function MigrationSetup() {
                         type="button"
                         onClick={() => setDirection('NOSQL_TO_SQL')}
                         className={`p-4 rounded-xl border text-left transition cursor-pointer ${direction === 'NOSQL_TO_SQL'
-                                ? 'bg-purple-500/10 border-purple-500 text-white'
-                                : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                                ? 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-500 dark:border-indigo-400 text-slate-900 dark:text-white'
+                                : 'bg-slate-50 dark:bg-[#07102a] border-slate-200 dark:border-[#1b2f5c] text-slate-600 dark:text-blue-200/70 hover:border-indigo-300 dark:hover:border-blue-400/40'
                             }`}
                     >
                         <div className="font-semibold text-sm">Reverse: NoSQL → SQL</div>
@@ -84,10 +84,10 @@ export function MigrationSetup() {
 
                 {/* Engine Selectors */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <div className="bg-slate-50 dark:bg-[#07102a] p-4 rounded-xl border border-slate-200 dark:border-[#1b2f5c]">
                         <label
                             htmlFor="sql-engine-select"
-                            className="text-xs uppercase tracking-wider text-slate-400 font-semibold"
+                            className="text-xs uppercase tracking-wider text-slate-600 dark:text-blue-200/70 font-semibold"
                         >
                             Relational Engine (SQL)
                         </label>
@@ -95,7 +95,7 @@ export function MigrationSetup() {
                             id="sql-engine-select"
                             value={sqlEngine}
                             onChange={(e) => setSqlEngine(e.target.value as SqlEngine)}
-                            className="mt-2 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-400"
+                            className="mt-2 w-full bg-white dark:bg-[#0b1533] border border-slate-300 dark:border-[#243d78] rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-sky-400"
                         >
                             {SQL_ENGINES.map((db) => (
                                 <option key={db} value={db}>
@@ -105,10 +105,10 @@ export function MigrationSetup() {
                         </select>
                     </div>
 
-                    <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <div className="bg-slate-50 dark:bg-[#07102a] p-4 rounded-xl border border-slate-200 dark:border-[#1b2f5c]">
                         <label
                             htmlFor="nosql-engine-select"
-                            className="text-xs uppercase tracking-wider text-slate-400 font-semibold"
+                            className="text-xs uppercase tracking-wider text-slate-600 dark:text-blue-200/70 font-semibold"
                         >
                             NoSQL Paradigm Engine
                         </label>
@@ -116,7 +116,7 @@ export function MigrationSetup() {
                             id="nosql-engine-select"
                             value={noSqlEngine}
                             onChange={(e) => setNoSqlEngine(e.target.value as NoSqlEngine)}
-                            className="mt-2 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-teal-400"
+                            className="mt-2 w-full bg-white dark:bg-[#0b1533] border border-slate-300 dark:border-[#243d78] rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-sky-400"
                         >
                             {NOSQL_ENGINES.map((db) => (
                                 <option key={db} value={db}>
@@ -128,9 +128,9 @@ export function MigrationSetup() {
                 </div>
 
                 {/* Ingestion Mode & Endpoints */}
-                <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+                <div className="bg-slate-50 dark:bg-[#07102a] p-4 rounded-xl border border-slate-200 dark:border-[#1b2f5c] space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
+                        <span className="text-xs uppercase tracking-wider text-slate-600 dark:text-blue-200/70 font-semibold">
                             Ingestion Mode &amp; Connection Targets
                         </span>
                         <div className="flex gap-2">
@@ -138,8 +138,8 @@ export function MigrationSetup() {
                                 type="button"
                                 onClick={() => setIngestionMode('LIVE_URI')}
                                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${ingestionMode === 'LIVE_URI'
-                                        ? 'bg-teal-500/20 border-teal-500 text-teal-300'
-                                        : 'bg-slate-900 border-slate-700 text-slate-400'
+                                        ? 'bg-blue-500/15 dark:bg-sky-500/20 border-blue-500 dark:border-sky-400 text-blue-700 dark:text-sky-300'
+                                        : 'bg-white dark:bg-[#0b1533] border-slate-300 dark:border-[#243d78] text-slate-600 dark:text-blue-200/70'
                                     }`}
                             >
                                 <Server className="w-3.5 h-3.5" /> Live DB URI
@@ -148,8 +148,8 @@ export function MigrationSetup() {
                                 type="button"
                                 onClick={() => setIngestionMode('OFFLINE_DUMP')}
                                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 border cursor-pointer ${ingestionMode === 'OFFLINE_DUMP'
-                                        ? 'bg-teal-500/20 border-teal-500 text-teal-300'
-                                        : 'bg-slate-900 border-slate-700 text-slate-400'
+                                        ? 'bg-blue-500/15 dark:bg-sky-500/20 border-blue-500 dark:border-sky-400 text-blue-700 dark:text-sky-300'
+                                        : 'bg-white dark:bg-[#0b1533] border-slate-300 dark:border-[#243d78] text-slate-600 dark:text-blue-200/70'
                                     }`}
                             >
                                 <FileCode2 className="w-3.5 h-3.5" /> Offline Dump Path
@@ -161,7 +161,7 @@ export function MigrationSetup() {
                         <div>
                             <label
                                 htmlFor="source-endpoint"
-                                className="block text-xs text-slate-400 mb-1"
+                                className="block text-xs text-slate-600 dark:text-blue-200/70 mb-1"
                             >
                                 Source ({sourceDb}) {ingestionMode === 'LIVE_URI' ? 'URI' : 'Dump File Path'}
                             </label>
@@ -175,14 +175,14 @@ export function MigrationSetup() {
                                         ? 'e.g. mssql+pyodbc://sa:Pass@100.89.18.35:1433/db'
                                         : 'e.g. /data/dumps/schema.sql'
                                 }
-                                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-teal-400"
+                                className="w-full bg-white dark:bg-[#0b1533] border border-slate-300 dark:border-[#243d78] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-sky-400"
                             />
                         </div>
 
                         <div>
                             <label
                                 htmlFor="target-endpoint"
-                                className="block text-xs text-slate-400 mb-1"
+                                className="block text-xs text-slate-600 dark:text-blue-200/70 mb-1"
                             >
                                 Target ({targetDb}) {ingestionMode === 'LIVE_URI' ? 'URI' : 'Output Path'}
                             </label>
@@ -196,20 +196,20 @@ export function MigrationSetup() {
                                         ? 'e.g. mongodb://100.89.18.35:27017/target_db'
                                         : 'e.g. /data/output/migrated.json'
                                 }
-                                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-teal-400"
+                                className="w-full bg-white dark:bg-[#0b1533] border border-slate-300 dark:border-[#243d78] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-sky-400"
                             />
                         </div>
                     </div>
                 </div>
 
                 {/* Control Plane Privacy Mode */}
-                <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                <div className="bg-slate-50 dark:bg-[#07102a] p-4 rounded-xl border border-slate-200 dark:border-[#1b2f5c] flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <div className="text-sm font-medium text-white flex items-center gap-2">
-                            <Lock className="w-4 h-4 text-amber-400" />
+                        <div className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
+                            <Lock className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                             Control Plane LLM Mode (PDPA / GDPR)
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-0.5">
                             Local Ollama keeps all schema metadata inside your VM; Cloud mode sends only synthetic samples.
                         </p>
                     </div>
@@ -218,8 +218,8 @@ export function MigrationSetup() {
                             type="button"
                             onClick={() => setPrivacyMode('LOCAL_OLLAMA')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${privacyMode === 'LOCAL_OLLAMA'
-                                    ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                                    ? 'bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-white dark:bg-[#0b1533] border-slate-300 dark:border-[#243d78] text-slate-600 dark:text-blue-200/70'
                                 }`}
                         >
                             Local Ollama (PDPA Safe)
@@ -228,8 +228,8 @@ export function MigrationSetup() {
                             type="button"
                             onClick={() => setPrivacyMode('CLOUD_SYNTHETIC')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${privacyMode === 'CLOUD_SYNTHETIC'
-                                    ? 'bg-sky-500/20 border-sky-500 text-sky-300'
-                                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                                    ? 'bg-sky-500/15 dark:bg-sky-500/20 border-sky-500 dark:border-sky-400 text-sky-700 dark:text-sky-300'
+                                    : 'bg-white dark:bg-[#0b1533] border-slate-300 dark:border-[#243d78] text-slate-600 dark:text-blue-200/70'
                                 }`}
                         >
                             Cloud LLM (Synthetic)
@@ -241,7 +241,7 @@ export function MigrationSetup() {
                     type="button"
                     disabled={isRunning}
                     onClick={() => void startRealMigration()}
-                    className="w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 dark:bg-sky-400 dark:hover:bg-sky-300 disabled:opacity-50 text-white dark:text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                     <Play className="w-4 h-4 fill-current" />
                     {isRunning
@@ -251,31 +251,31 @@ export function MigrationSetup() {
             </div>
 
             {/* Active Route Overview Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-teal-400" />
+            <div className="bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl p-6 space-y-4 shadow-sm dark:shadow-none">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                     Execution Contract Summary
                 </h3>
                 <div className="space-y-3 text-xs">
-                    <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-                        <span className="text-slate-400">Source Engine:</span>
-                        <div className="text-sm font-semibold text-teal-400 mt-0.5">{sourceDb}</div>
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#07102a] border border-slate-200 dark:border-[#1b2f5c]">
+                        <span className="text-slate-600 dark:text-blue-200/70">Source Engine:</span>
+                        <div className="text-sm font-semibold text-blue-600 dark:text-sky-400 mt-0.5">{sourceDb}</div>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-                        <span className="text-slate-400">Target Engine:</span>
-                        <div className="text-sm font-semibold text-purple-400 mt-0.5">{targetDb}</div>
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#07102a] border border-slate-200 dark:border-[#1b2f5c]">
+                        <span className="text-slate-600 dark:text-blue-200/70">Target Engine:</span>
+                        <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-300 mt-0.5">{targetDb}</div>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-                        <span className="text-slate-400">Active Synthesis Engine:</span>
-                        <div className="text-sm font-medium text-slate-200 mt-0.5">
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#07102a] border border-slate-200 dark:border-[#1b2f5c]">
+                        <span className="text-slate-600 dark:text-blue-200/70">Active Synthesis Engine:</span>
+                        <div className="text-sm font-medium text-slate-800 dark:text-blue-50 mt-0.5">
                             {direction === 'SQL_TO_NOSQL'
                                 ? 'Component 3 (Query-Aware NoSQL Model)'
                                 : 'Component 4 (QTRR 3NF Reconstruction)'}
                         </div>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-                        <span className="text-slate-400">System Metadata &amp; Quarantine Store:</span>
-                        <div className="text-sm font-medium text-slate-200 mt-0.5">
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#07102a] border border-slate-200 dark:border-[#1b2f5c]">
+                        <span className="text-slate-600 dark:text-blue-200/70">System Metadata &amp; Quarantine Store:</span>
+                        <div className="text-sm font-medium text-slate-800 dark:text-blue-50 mt-0.5">
                             PostgreSQL (nexus_metadata)
                         </div>
                     </div>

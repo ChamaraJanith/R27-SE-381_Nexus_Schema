@@ -1,5 +1,6 @@
-/* Global Tailwind v4 entrypoint and dark-theme base viewport defaults. */
+/* Global Tailwind v4 entrypoint, Light & Dark blue theme defaults, glassmorphism surfaces, and spring motion keyframes. */
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 html,
 body,
@@ -7,32 +8,83 @@ body,
   min-height: 100vh;
   margin: 0;
   padding: 0;
-  background-color: #020617;
-  color: #f1f5f9;
+  background-color: #f4f7fc;
+  color: #0f172a;
   scroll-behavior: smooth;
+  transition: background-color 250ms ease, color 250ms ease;
 }
 
-/* Subtle engineering grid pattern used on the NEXUS Overview hero surface. */
+html.dark,
+html.dark body,
+html.dark #root {
+  background-color: #060d1f;
+  color: #eef4ff;
+}
+
+/* Subtle engineering grid pattern tinted in blue. */
 .nexus-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(to right, rgba(59, 130, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
-/* Overview modern frosted glass surface */
+html.dark .nexus-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+}
+
+/* Modern frosted glass surface (Light Mode default + Dark Royal Navy override) */
 .nexus-glass {
   background: linear-gradient(
     145deg,
-    rgba(15, 23, 42, 0.66) 0%,
-    rgba(15, 23, 42, 0.42) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(246, 249, 255, 0.78) 100%
   );
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(203, 213, 225, 0.85);
   box-shadow:
-    0 20px 50px -24px rgba(2, 6, 23, 0.9),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    0 20px 45px -24px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+
+html.dark .nexus-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 32, 74, 0.72) 0%,
+    rgba(10, 20, 48, 0.52) 100%
+  );
+  border: 1px solid rgba(96, 165, 250, 0.18);
+  box-shadow:
+    0 22px 54px -24px rgba(3, 8, 24, 0.92),
+    inset 0 1px 0 0 rgba(191, 219, 254, 0.1);
+}
+
+/* Hero card ambient aura: Light Mode matches Image 1 (periwinkle left, warm amber right, aqua bottom) */
+.nexus-hero-blue {
+  background:
+    radial-gradient(circle at 10% 18%, rgba(110, 154, 255, 0.45), transparent 46%),
+    radial-gradient(circle at 86% 24%, rgba(252, 203, 136, 0.42), transparent 44%),
+    radial-gradient(ellipse 65% 45% at 55% 100%, rgba(125, 224, 238, 0.34), transparent 62%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.95) 100%);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow:
+    0 24px 60px -24px rgba(30, 58, 138, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Dark Mode Hero card matches Image 3 (deep royal sapphire + warm amber right + cyan bottom) */
+html.dark .nexus-hero-blue {
+  background:
+    radial-gradient(circle at 82% 24%, rgba(217, 155, 92, 0.2), transparent 40%),
+    radial-gradient(ellipse 65% 48% at 54% 100%, rgba(34, 184, 218, 0.22), transparent 65%),
+    linear-gradient(135deg, rgba(21, 43, 98, 0.88) 0%, rgba(12, 24, 58, 0.86) 55%, rgba(10, 20, 48, 0.9) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  box-shadow:
+    0 28px 70px -24px rgba(3, 8, 28, 0.95),
+    inset 0 1px 0 0 rgba(191, 219, 254, 0.14);
 }
 
 /* Overview interactive cursor-tracked spotlight card */
@@ -53,9 +105,18 @@ body,
   opacity: 0;
   transition: opacity 320ms ease;
   background: radial-gradient(
-    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(45, 212, 191, 0.15),
-    rgba(168, 85, 247, 0.07) 42%,
+    440px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(59, 130, 246, 0.12),
+    rgba(245, 158, 11, 0.06) 42%,
+    transparent 72%
+  );
+}
+
+html.dark .nexus-spotlight-card::before {
+  background: radial-gradient(
+    440px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(56, 189, 248, 0.18),
+    rgba(99, 102, 241, 0.09) 42%,
     transparent 72%
   );
 }
@@ -66,10 +127,17 @@ body,
 
 .nexus-spotlight-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(45, 212, 191, 0.4);
+  border-color: rgba(59, 130, 246, 0.45);
   box-shadow:
-    0 24px 60px -20px rgba(20, 184, 166, 0.24),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+    0 24px 55px -22px rgba(37, 99, 235, 0.18),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+html.dark .nexus-spotlight-card:hover {
+  border-color: rgba(56, 189, 248, 0.48);
+  box-shadow:
+    0 24px 60px -20px rgba(37, 99, 235, 0.35),
+    inset 0 1px 0 0 rgba(191, 219, 254, 0.16);
 }
 
 /* Spring flow pop-up entrance animations for Overview */
@@ -162,17 +230,30 @@ body,
 .animate-gradient-text {
   background-image: linear-gradient(
     90deg,
-    #5eead4 0%,
-    #38bdf8 25%,
-    #a855f7 50%,
-    #38bdf8 75%,
-    #5eead4 100%
+    #0b1736 0%,
+    #2563eb 24%,
+    #0284c7 48%,
+    #d97706 72%,
+    #2563eb 88%,
+    #0b1736 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   animation: gradientTextFlow 4.5s linear infinite;
+}
+
+html.dark .animate-gradient-text {
+  background-image: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #7dd3fc 22%,
+    #38bdf8 45%,
+    #2dd4bf 68%,
+    #60a5fa 86%,
+    #ffffff 100%
+  );
 }
 
 @keyframes dbFlowMarquee {
