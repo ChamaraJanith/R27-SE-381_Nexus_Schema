@@ -1,10 +1,11 @@
 /**
- * Modern NEXUS Overview with full-width vertical stacked sections:
- * 1. Full-width Hero SpotlightCard (Purpose & Vision) with animated gradient topic & pop-up entrance.
- * 2. Full-width Interactive Flow Blueprint SpotlightCard directly below the Hero.
- * 3. Scroll-reactive SpotlightCards and upward-flowing typography (`ScrollFlowText`)
- *    for Core Services, Advanced Features, and Governance Policies.
- * 4. Clickable glassmorphic Flow Detail Pop-up Modal with zero mock data.
+ * Seamless Full-Screen Glassmorphism NEXUS Schema Overview:
+ * - Single unbroken `fixed inset-0` Glassmorphism canvas spanning behind the header & content (no top break line).
+ * - Crisp 3D floating database objects (`FloatingDatabaseLogos`) drifting smoothly across the glass.
+ * - Genuine continuous vertical site scrolling (`pahalata`), with zero scrollbars and zero stuck blur.
+ * - Each section occupies its own full-viewport frame so neighboring parts stay separated while
+ *   cards and text pop cleanly into view as you scroll down.
+ * - Synchronized with the right-side machined half-gearwheel (`MechanicalDialNav`).
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -36,7 +37,6 @@ import {
 } from '../ui/MotionPrimitives';
 import { DatabaseFlowBar, FloatingDatabaseLogos } from './DatabaseFlowBar';
 import { MechanicalDialNav } from './MechanicalDialNav';
-import { useScrollProgress } from '../../hooks/useScrollProgress';
 
 const SECTIONS = [
     { id: 'overview-purpose', label: 'Purpose' },
@@ -299,17 +299,16 @@ const GOVERNANCE_POLICIES = [
 ];
 
 /**
- * Full-viewport section wrapper that tracks active section visibility on scroll.
+ * Full-viewport section frame that keeps neighboring sections separated while smoothly
+ * notifying the active-section gearwheel as the user scrolls vertically down the page.
  */
-function TrackedSection({
+function FullViewportSection({
     id,
     onVisible,
-    className = '',
     children,
 }: {
     id: string;
     onVisible: (id: string) => void;
-    className?: string;
     children: ReactNode;
 }) {
     const ref = useRef<HTMLElement | null>(null);
@@ -324,7 +323,7 @@ function TrackedSection({
                     onVisible(id);
                 }
             },
-            { threshold: 0.25 }
+            { threshold: 0.45 }
         );
 
         observer.observe(el);
@@ -335,14 +334,14 @@ function TrackedSection({
         <section
             id={id}
             ref={ref}
-            className={`relative z-10 min-h-[calc(100vh-150px)] flex flex-col justify-center py-10 scroll-mt-10 ${className}`}
+            className="min-h-screen flex flex-col justify-center py-16 scroll-mt-12"
         >
             {children}
         </section>
     );
 }
 
-/** Renders the vertical full-width NEXUS overview with spotlight cards, flow pop-ups, and upward letter scroll effects. */
+/** Renders the continuous full-screen Glassmorphism Overview with native vertical scroll and 3D icons. */
 export function NexusOverview() {
     const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
     const [modalData, setModalData] = useState<FlowModalData | null>(null);
@@ -354,15 +353,8 @@ export function NexusOverview() {
     const setDirection = useNexusStore((s) => s.setDirection);
     const setActiveTab = useNexusStore((s) => s.setActiveTab);
 
-    const { scrollY } = useScrollProgress();
-
-    // Subtle scroll-linked hero depth effect as the user scrolls down past the fold.
-    const heroProgress = Math.min(scrollY / 480, 1);
-    const heroScale = 1 - heroProgress * 0.03;
-    const heroOpacity = 1 - heroProgress * 0.22;
-    const heroTranslateY = -heroProgress * 14;
-
     const scrollToSection = (id: string) => {
+        setActiveSection(id);
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
@@ -383,215 +375,219 @@ export function NexusOverview() {
     };
 
     return (
-        <div className="relative">
-            {/* Ambient Logo-Only Floating 7 Databases Across the Overview UI */}
+        <div className="relative w-full">
+            {/* Seamless Full-Page Glassmorphism Canvas (Spans Behind Header & Entire Scrollable Page) */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed inset-0 z-0 nexus-fullscreen-glass nexus-grid-bg"
+            />
+
+            {/* 3D Floating Database Objects (Unclipped Full-Page Layer Above Glass, Below Foreground Content) */}
             <FloatingDatabaseLogos />
 
-            {/* Mechanical Half-Circle Rotary Scroll Navigator */}
+            {/* Machined Half-Gearwheel Navigator Driven Continuously by Page Scroll */}
             <MechanicalDialNav
                 sections={SECTIONS}
                 activeSection={activeSection}
                 onSelectSection={scrollToSection}
             />
 
-            {/* Page 1: Startup Formula Bar + Flowing 7-Database Bar + Full-Width Purpose & Vision Hero */}
-            <TrackedSection id="overview-purpose" onVisible={setActiveSection} className="py-5 gap-5">
-                {(() => {
-                    const vmIsOn =
-                        vmPowerState === 'running' ||
-                        (vmPowerState === 'unknown' && backendOnline);
-                    const vmTransitioning =
-                        vmPowerState === 'starting' || vmPowerState === 'deallocating';
-                    const pgIsOn = backendOnline && vmIsOn;
-                    const systemReady = apiServerRunning && pgIsOn && vmIsOn;
+            {/* Main Vertical Scroll Flow */}
+            <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 xl:pr-56">
+                {/* Page 1: Startup Formula Bar + Flowing 7-Database Bar + Purpose & Vision Hero */}
+                <FullViewportSection id="overview-purpose" onVisible={setActiveSection}>
+                    <div className="space-y-6 -mt-10">
+                        {(() => {
+                            const vmIsOn =
+                                vmPowerState === 'running' ||
+                                (vmPowerState === 'unknown' && backendOnline);
+                            const vmTransitioning =
+                                vmPowerState === 'starting' || vmPowerState === 'deallocating';
+                            const pgIsOn = backendOnline && vmIsOn;
+                            const systemReady = apiServerRunning && pgIsOn && vmIsOn;
 
-                    return (
-                        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-xs">
-                            <span className="font-semibold uppercase tracking-wider text-teal-400">
-                                Startup Formula
-                            </span>
-                            <div className="flex flex-wrap items-center justify-center gap-2 font-medium">
-                                <span
-                                    className={`px-3 py-1.5 rounded-lg border ${
-                                        apiServerRunning
-                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
-                                            : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
-                                    }`}
-                                >
-                                    1. Start Backend{' '}
-                                    <span className={apiServerRunning ? 'text-emerald-600 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-300'}>
-                                        ({apiServerRunning ? 'ON' : 'OFF'})
+                            return (
+                                <div className="animate-flow-pop nexus-glass rounded-2xl border border-slate-200/80 dark:border-blue-400/20 px-4 py-3 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-xs">
+                                    <span className="font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
+                                        Startup Formula
                                     </span>
-                                </span>
-                                <span className="text-slate-500 font-bold">+</span>
-                                <span
-                                    className={`px-3 py-1.5 rounded-lg border ${
-                                        vmIsOn
-                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
-                                            : vmTransitioning
-                                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-200'
-                                                : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
-                                    }`}
-                                >
-                                    2. Azure VM{' '}
-                                    <span
-                                        className={
-                                            vmIsOn
-                                                ? 'text-emerald-600 dark:text-emerald-300'
-                                                : vmTransitioning
-                                                    ? 'text-amber-600 dark:text-amber-300'
-                                                    : 'text-rose-600 dark:text-rose-300'
-                                        }
-                                    >
-                                        ({vmIsOn ? 'ON' : vmTransitioning ? vmPowerState : 'OFF'})
-                                    </span>
-                                </span>
-                                <span className="text-slate-500 font-bold">+</span>
-                                <span
-                                    className={`px-3 py-1.5 rounded-lg border ${
-                                        pgIsOn
-                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                                            : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
-                                    }`}
-                                >
-                                    3. PostgreSQL 16{' '}
-                                    <span className={pgIsOn ? 'text-emerald-300' : 'text-rose-300'}>
-                                        ({pgIsOn ? 'ON' : 'OFF'})
-                                    </span>
-                                </span>
-                                <span className="text-slate-500 font-bold">=</span>
-                                <span
-                                    className={`px-3.5 py-1.5 rounded-lg border font-semibold ${
-                                        systemReady
-                                            ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.2)]'
-                                            : 'border-rose-500/50 bg-rose-500/20 text-rose-200'
-                                    }`}
-                                >
-                                    {systemReady ? 'Application Ready' : 'System Not Ready'}
-                                </span>
-                            </div>
+                                    <div className="flex flex-wrap items-center justify-center gap-2 font-medium">
+                                        <span
+                                            className={`px-3 py-1.5 rounded-lg border ${
+                                                apiServerRunning
+                                                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
+                                                    : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
+                                            }`}
+                                        >
+                                            1. Start Backend{' '}
+                                            <span
+                                                className={
+                                                    apiServerRunning
+                                                        ? 'text-emerald-600 dark:text-emerald-300'
+                                                        : 'text-rose-600 dark:text-rose-300'
+                                                }
+                                            >
+                                                ({apiServerRunning ? 'ON' : 'OFF'})
+                                            </span>
+                                        </span>
+                                        <span className="text-slate-400 dark:text-slate-500 font-bold">+</span>
+                                        <span
+                                            className={`px-3 py-1.5 rounded-lg border ${
+                                                vmIsOn
+                                                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
+                                                    : vmTransitioning
+                                                        ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-200'
+                                                        : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
+                                            }`}
+                                        >
+                                            2. Azure VM{' '}
+                                            <span
+                                                className={
+                                                    vmIsOn
+                                                        ? 'text-emerald-600 dark:text-emerald-300'
+                                                        : vmTransitioning
+                                                            ? 'text-amber-600 dark:text-amber-300'
+                                                            : 'text-rose-600 dark:text-rose-300'
+                                                }
+                                            >
+                                                ({vmIsOn ? 'ON' : vmTransitioning ? vmPowerState : 'OFF'})
+                                            </span>
+                                        </span>
+                                        <span className="text-slate-400 dark:text-slate-500 font-bold">+</span>
+                                        <span
+                                            className={`px-3 py-1.5 rounded-lg border ${
+                                                pgIsOn
+                                                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
+                                                    : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
+                                            }`}
+                                        >
+                                            3. PostgreSQL 16{' '}
+                                            <span
+                                                className={
+                                                    pgIsOn
+                                                        ? 'text-emerald-600 dark:text-emerald-300'
+                                                        : 'text-rose-600 dark:text-rose-300'
+                                                }
+                                            >
+                                                ({pgIsOn ? 'ON' : 'OFF'})
+                                            </span>
+                                        </span>
+                                        <span className="text-slate-400 dark:text-slate-500 font-bold">=</span>
+                                        <span
+                                            className={`px-3.5 py-1.5 rounded-lg border font-semibold ${
+                                                systemReady
+                                                    ? 'border-emerald-500/50 dark:border-emerald-400/50 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.2)]'
+                                                    : 'border-rose-500/50 bg-rose-500/20 text-rose-800 dark:text-rose-200'
+                                            }`}
+                                        >
+                                            {systemReady ? 'Application Ready' : 'System Not Ready'}
+                                        </span>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                        <div className="animate-flow-pop">
+                            <DatabaseFlowBar />
                         </div>
-                    );
-                })()}
 
-                <DatabaseFlowBar />
-
-                <div
-                    style={{
-                        transform: `translate3d(0, ${heroTranslateY}px, 0) scale(${heroScale})`,
-                        opacity: heroOpacity,
-                        animationDelay: '80ms',
-                    }}
-                    className="animate-flow-pop transition-transform duration-100 ease-out will-change-transform"
-                >
-                    <SpotlightCard className="nexus-hero-blue p-8 sm:p-12 space-y-7 nexus-grid-bg">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <span
-                                style={{ animationDelay: '150ms' }}
-                                className="animate-text-flow inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300/85"
-                            >
-                                <Sparkles className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                                01 · Project Purpose &amp; Vision
-                            </span>
-                            <span
-                                style={{ animationDelay: '190ms' }}
-                                className={`animate-text-flow inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm border ${
-                                    backendOnline
-                                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-                                        : apiServerRunning
-                                            ? 'bg-amber-500/10 border-amber-500/35 text-amber-700 dark:text-amber-300'
-                                            : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-300'
-                                }`}
-                            >
+                        <div className="space-y-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
                                 <span
-                                    className={`w-2 h-2 rounded-full ${
+                                    style={{ animationDelay: '100ms' }}
+                                    className="animate-text-flow inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300/90"
+                                >
+                                    <Sparkles className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                                    01 · Project Purpose &amp; Vision
+                                </span>
+                                <span
+                                    style={{ animationDelay: '140ms' }}
+                                    className={`animate-text-flow inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm border backdrop-blur-md ${
                                         backendOnline
-                                            ? 'bg-emerald-500 dark:bg-emerald-400'
-                                            : apiServerRunning
-                                                ? 'bg-amber-500 dark:bg-amber-400'
-                                                : 'bg-rose-500 dark:bg-rose-400'
+                                            ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                                            : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-300'
                                     }`}
-                                />
-                                {backendOnline
-                                    ? 'FastAPI Backend Online'
-                                    : apiServerRunning
-                                        ? 'API Up · DB Offline'
-                                        : 'Backend Offline'}
-                            </span>
-                        </div>
-
-                        <div className="space-y-5 max-w-5xl">
-                            <div
-                                style={{ animationDelay: '230ms' }}
-                                className="animate-text-flow"
-                            >
-                                <h2 className="animate-gradient-text text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight leading-[1.14] dark:drop-shadow-[0_0_24px_rgba(56,189,248,0.22)]">
-                                    NEXUS Schema: Agentic Bi-Directional SQL ↔ NoSQL Migration &amp; Semantic Preservation Engine
-                                </h2>
+                                >
+                                    <span
+                                        className={`w-2 h-2 rounded-full ${
+                                            backendOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'
+                                        }`}
+                                    />
+                                    {backendOnline ? 'FastAPI Backend Online' : 'Backend Offline'}
+                                </span>
                             </div>
-                            <p
-                                style={{ animationDelay: '330ms' }}
-                                className="animate-text-flow text-base sm:text-lg text-slate-600 dark:text-blue-100/80 leading-relaxed max-w-4xl"
-                            >
-                                Traditional database migrations rely on brittle, one-off ETL scripts that silently drop
-                                precision, break implicit relationships, or expose sensitive PII. NEXUS Schema solves this with
-                                a four-component LangGraph agentic architecture that preserves semantic equivalence,
-                                enforces engine-specific guardrails, and verifies every migration mathematically.
-                            </p>
-                        </div>
 
-                        <div
-                            style={{ animationDelay: '420ms' }}
-                            className="animate-text-flow flex flex-wrap items-center gap-3.5 pt-2"
-                        >
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('setup')}
-                                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-500 dark:from-sky-400 dark:via-cyan-400 dark:to-blue-400 hover:brightness-110 text-white dark:text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-[0_12px_30px_-8px_rgba(37,99,235,0.45)] dark:shadow-[0_12px_30px_-8px_rgba(56,189,248,0.55)] transition cursor-pointer"
-                            >
-                                <Play className="w-4 h-4 fill-current" />
-                                Configure &amp; Start Migration
-                                <ArrowRight className="w-4 h-4" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => scrollToSection('overview-flow')}
-                                className="px-6 py-3 rounded-xl bg-white/85 hover:bg-white dark:bg-[#091433]/85 dark:hover:bg-[#11224d] border border-slate-300 dark:border-blue-400/25 text-slate-800 dark:text-blue-100 font-semibold text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer"
-                            >
-                                Explore Flow Blueprint
-                                <ArrowDown className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                            </button>
-                        </div>
-                    </SpotlightCard>
-                </div>
-            </TrackedSection>
+                            <div className="space-y-5 max-w-5xl">
+                                <div
+                                    style={{ animationDelay: '180ms' }}
+                                    className="animate-text-flow"
+                                >
+                                    <h2 className="animate-gradient-text text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight leading-[1.13] dark:drop-shadow-[0_0_24px_rgba(56,189,248,0.22)]">
+                                        NEXUS Schema: Agentic Bi-Directional SQL ↔ NoSQL Migration &amp; Semantic Preservation Engine
+                                    </h2>
+                                </div>
+                                <p
+                                    style={{ animationDelay: '260ms' }}
+                                    className="animate-text-flow text-base sm:text-lg text-slate-700 dark:text-blue-100/85 leading-relaxed max-w-4xl"
+                                >
+                                    Traditional database migrations rely on brittle, one-off ETL scripts that silently drop
+                                    precision, break implicit relationships, or expose sensitive PII. NEXUS Schema solves this with
+                                    a four-component LangGraph agentic architecture that preserves semantic equivalence,
+                                    enforces engine-specific guardrails, and verifies every migration mathematically.
+                                </p>
+                            </div>
 
-            {/* Page 2: Full-Width Interactive Flow Blueprint Spotlight Card (Stacked Vertically Below Hero) */}
-            <TrackedSection id="overview-flow" onVisible={setActiveSection}>
-                <ScrollRevealCard variant="pop">
-                    <SpotlightCard className="p-8 sm:p-10 space-y-7">
+                            <div
+                                style={{ animationDelay: '340ms' }}
+                                className="animate-text-flow flex flex-wrap items-center gap-3.5 pt-2"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('setup')}
+                                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-500 dark:from-sky-400 dark:via-cyan-400 dark:to-blue-400 hover:brightness-110 text-white dark:text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-[0_12px_30px_-8px_rgba(37,99,235,0.45)] dark:shadow-[0_12px_30px_-8px_rgba(56,189,248,0.55)] transition cursor-pointer"
+                                >
+                                    <Play className="w-4 h-4 fill-current" />
+                                    Configure &amp; Start Migration
+                                    <ArrowRight className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => scrollToSection('overview-flow')}
+                                    className="px-6 py-3 rounded-xl bg-white/80 hover:bg-white dark:bg-[#091433]/80 dark:hover:bg-[#11224d] border border-slate-300 dark:border-blue-400/25 text-slate-800 dark:text-blue-100 font-semibold text-sm inline-flex items-center gap-2 shadow-sm backdrop-blur-md transition cursor-pointer"
+                                >
+                                    Explore Flow Blueprint
+                                    <ArrowDown className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </FullViewportSection>
+
+                {/* Page 2: Architecture Flow Blueprint */}
+                <FullViewportSection id="overview-flow" onVisible={setActiveSection}>
+                    <div className="space-y-6">
                         <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div className="space-y-2">
+                            <div className="space-y-1.5">
                                 <ScrollFlowText delay={0}>
                                     <span className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400 inline-flex items-center gap-2">
                                         <Layers className="w-4 h-4" />
                                         02 · Architecture Flow Blueprint
                                     </span>
                                 </ScrollFlowText>
-                                <ScrollFlowText delay={80}>
+                                <ScrollFlowText delay={70}>
                                     <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                                         End-to-End Agentic Pipeline Flow
                                     </h3>
                                 </ScrollFlowText>
-                                <ScrollFlowText delay={150}>
-                                    <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
+                                <ScrollFlowText delay={130}>
+                                    <p className="text-sm sm:text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
                                         Follow how schemas flow from Canonical IR extraction through directional
                                         synthesis into guardrailed execution. Click any stage card to inspect its flow pop-up.
                                     </p>
                                 </ScrollFlowText>
                             </div>
 
-                            <ScrollFlowText delay={120}>
+                            <ScrollFlowText delay={100}>
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -599,7 +595,7 @@ export function NexusOverview() {
                                             direction === 'SQL_TO_NOSQL' ? 'NOSQL_TO_SQL' : 'SQL_TO_NOSQL'
                                         )
                                     }
-                                    className="px-4 py-2.5 rounded-xl bg-white/90 hover:bg-white dark:bg-[#081230]/90 dark:hover:bg-[#10204d] border border-slate-200 dark:border-blue-400/25 text-sm font-semibold text-blue-700 dark:text-sky-300 inline-flex items-center gap-2 shadow-sm transition cursor-pointer"
+                                    className="px-4 py-2.5 rounded-xl bg-white/85 hover:bg-white dark:bg-[#081230]/85 dark:hover:bg-[#10204d] border border-slate-200 dark:border-blue-400/25 text-sm font-semibold text-blue-700 dark:text-sky-300 inline-flex items-center gap-2 shadow-sm backdrop-blur-md transition cursor-pointer"
                                     title="Toggle migration flow direction"
                                 >
                                     <ArrowRightLeft className="w-4 h-4" />
@@ -608,47 +604,41 @@ export function NexusOverview() {
                             </ScrollFlowText>
                         </div>
 
-                        <div className="space-y-3 pt-1">
+                        <div className="space-y-3">
                             {FLOW_STAGES.map((stage, idx) => (
                                 <div key={stage.id} className="space-y-3">
-                                    <ScrollRevealCard variant="pop" delay={idx * 120}>
+                                    <ScrollRevealCard variant="pop" delay={idx * 100}>
                                         <SpotlightCard
                                             onClick={() => setModalData(stage.modal)}
-                                            className="p-6 bg-white/80 dark:bg-[#081230]/75 group"
+                                            className="p-5 sm:p-6 bg-white/75 dark:bg-[#081230]/70 group"
                                         >
-                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                                <div className="space-y-2">
-                                                    <ScrollFlowText delay={idx * 80 + 40}>
-                                                        <div className="flex items-center gap-3">
-                                                            <span
-                                                                className={`w-8 h-8 rounded-lg bg-gradient-to-br ${stage.accent} text-slate-950 font-extrabold text-sm flex items-center justify-center shadow-sm`}
-                                                            >
-                                                                {stage.step}
-                                                            </span>
-                                                            <span className="text-sm font-mono font-semibold text-blue-700 dark:text-sky-300">
-                                                                {stage.id === 'c3c4'
-                                                                    ? direction === 'SQL_TO_NOSQL'
-                                                                        ? 'Component 3 · Forward Synthesis'
-                                                                        : 'Component 4 · Reverse QTRR'
-                                                                    : stage.tag}
-                                                            </span>
-                                                        </div>
-                                                    </ScrollFlowText>
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div className="space-y-1">
+                                                    <div className="flex items-center gap-3">
+                                                        <span
+                                                            className={`w-7 h-7 rounded-lg bg-gradient-to-br ${stage.accent} text-slate-950 font-extrabold text-xs flex items-center justify-center shadow-sm`}
+                                                        >
+                                                            {stage.step}
+                                                        </span>
+                                                        <span className="text-xs sm:text-sm font-mono font-semibold text-blue-700 dark:text-sky-300">
+                                                            {stage.id === 'c3c4'
+                                                                ? direction === 'SQL_TO_NOSQL'
+                                                                    ? 'Component 3 · Forward Synthesis'
+                                                                    : 'Component 4 · Reverse QTRR'
+                                                                : stage.tag}
+                                                        </span>
+                                                    </div>
 
-                                                    <ScrollFlowText delay={idx * 80 + 100}>
-                                                        <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
-                                                            {stage.title}
-                                                        </h4>
-                                                    </ScrollFlowText>
+                                                    <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
+                                                        {stage.title}
+                                                    </h4>
 
-                                                    <ScrollFlowText delay={idx * 80 + 160}>
-                                                        <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
-                                                            {stage.shortDesc}
-                                                        </p>
-                                                    </ScrollFlowText>
+                                                    <p className="text-xs sm:text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
+                                                        {stage.shortDesc}
+                                                    </p>
                                                 </div>
 
-                                                <span className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-sky-300/85 group-hover:text-blue-700 dark:group-hover:text-sky-300 shrink-0">
+                                                <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 dark:text-sky-300/85 group-hover:text-blue-700 dark:group-hover:text-sky-300 shrink-0">
                                                     Inspect Pop-up
                                                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                                 </span>
@@ -658,169 +648,159 @@ export function NexusOverview() {
 
                                     {idx < FLOW_STAGES.length - 1 && (
                                         <div className="flex items-center justify-center">
-                                            <div className="relative h-6 w-px bg-gradient-to-b from-blue-500/65 to-sky-400/65 dark:from-sky-400/75 dark:to-indigo-400/75">
-                                                <span className="absolute -left-[2.5px] top-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-sky-300 animate-ping" />
+                                            <div className="relative h-4 w-px bg-gradient-to-b from-blue-500/65 to-sky-400/65 dark:from-sky-400/75 dark:to-indigo-400/75">
+                                                <span className="absolute -left-[2.5px] top-1 w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-sky-300 animate-ping" />
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             ))}
                         </div>
-                    </SpotlightCard>
-                </ScrollRevealCard>
-            </TrackedSection>
-
-            {/* Page 3: Core Services — Scroll Pop-Up Spotlight Cards + Upward Letter Flow */}
-            <TrackedSection id="overview-services" onVisible={setActiveSection}>
-                <div className="space-y-8">
-                    <div className="space-y-2">
-                        <ScrollFlowText delay={0}>
-                            <span className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
-                                03 · Core Services
-                            </span>
-                        </ScrollFlowText>
-                        <ScrollFlowText delay={80}>
-                            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                                Bidirectional Multi-Paradigm Migration
-                            </h3>
-                        </ScrollFlowText>
-                        <ScrollFlowText delay={150}>
-                            <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
-                                End-to-end migration across 3 SQL engines (PostgreSQL, MySQL, MS SQL Server)
-                                and 4 NoSQL paradigms (MongoDB, Redis, Neo4j, Apache Cassandra).
-                            </p>
-                        </ScrollFlowText>
                     </div>
+                </FullViewportSection>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {CORE_SERVICES.map((service, index) => {
-                            const Icon = service.icon;
-                            return (
-                                <ScrollRevealCard
-                                    key={service.title}
-                                    variant="pop"
-                                    delay={index * 110}
-                                >
-                                    <SpotlightCard
-                                        onClick={() => setModalData(service.modal)}
-                                        className="h-full p-7 flex flex-col justify-between gap-5 group"
+                {/* Page 3: Core Services */}
+                <FullViewportSection id="overview-services" onVisible={setActiveSection}>
+                    <div className="space-y-7">
+                        <div className="space-y-2">
+                            <ScrollFlowText delay={0}>
+                                <span className="block text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
+                                    03 · Core Services
+                                </span>
+                            </ScrollFlowText>
+                            <ScrollFlowText delay={70}>
+                                <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                    Bidirectional Multi-Paradigm Migration
+                                </h3>
+                            </ScrollFlowText>
+                            <ScrollFlowText delay={130}>
+                                <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
+                                    End-to-end migration across 3 SQL engines (PostgreSQL, MySQL, MS SQL Server)
+                                    and 4 NoSQL paradigms (MongoDB, Redis, Neo4j, Apache Cassandra).
+                                </p>
+                            </ScrollFlowText>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {CORE_SERVICES.map((service, index) => {
+                                const Icon = service.icon;
+                                return (
+                                    <ScrollRevealCard
+                                        key={service.title}
+                                        variant="pop"
+                                        delay={index * 100}
                                     >
-                                        <div className="space-y-4">
-                                            <div className="flex items-center justify-between">
-                                                <div className="p-3 rounded-xl bg-blue-500/10 dark:bg-sky-500/15 border border-blue-500/25 dark:border-sky-400/30 text-blue-600 dark:text-sky-300 group-hover:scale-110 transition-transform duration-300">
-                                                    <Icon className="w-6 h-6" />
+                                        <SpotlightCard
+                                            onClick={() => setModalData(service.modal)}
+                                            className="h-full p-7 flex flex-col justify-between gap-5 group"
+                                        >
+                                            <div className="space-y-4">
+                                                <div className="flex items-center justify-between">
+                                                    <div className="p-3 rounded-xl bg-blue-500/10 dark:bg-sky-500/15 border border-blue-500/25 dark:border-sky-400/30 text-blue-600 dark:text-sky-300 group-hover:scale-110 transition-transform duration-300">
+                                                        <Icon className="w-6 h-6" />
+                                                    </div>
+                                                    <ArrowRight className="w-4 h-4 text-slate-400 dark:text-blue-300/40 group-hover:text-blue-600 dark:group-hover:text-sky-300 group-hover:translate-x-1 transition-all" />
                                                 </div>
-                                                <ArrowRight className="w-4 h-4 text-slate-400 dark:text-blue-300/40 group-hover:text-blue-600 dark:group-hover:text-sky-300 group-hover:translate-x-1 transition-all" />
-                                            </div>
 
-                                            <ScrollFlowText delay={index * 70 + 60}>
                                                 <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
                                                     {service.title}
                                                 </h4>
-                                            </ScrollFlowText>
 
-                                            <ScrollFlowText delay={index * 70 + 130}>
                                                 <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                                     {service.detail}
                                                 </p>
-                                            </ScrollFlowText>
-                                        </div>
-
-                                        <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-blue-400/15">
-                                            {service.engines.map((eng) => (
-                                                <span
-                                                    key={eng}
-                                                    className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#07102a]/85 border border-slate-200 dark:border-blue-400/20 text-xs font-mono text-slate-700 dark:text-blue-100"
-                                                >
-                                                    {eng}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </SpotlightCard>
-                                </ScrollRevealCard>
-                            );
-                        })}
-                    </div>
-                </div>
-            </TrackedSection>
-
-            {/* Page 4: Advanced System Features — Spotlight Cards + Upward Letter Flow */}
-            <TrackedSection id="overview-features" onVisible={setActiveSection}>
-                <div className="space-y-8">
-                    <div className="space-y-2">
-                        <ScrollFlowText delay={0}>
-                            <span className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
-                                04 · Advanced System Features
-                            </span>
-                        </ScrollFlowText>
-                        <ScrollFlowText delay={80}>
-                            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                                Agentic Intelligence &amp; Verification
-                            </h3>
-                        </ScrollFlowText>
-                        <ScrollFlowText delay={150}>
-                            <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
-                                Built-in semantic profiling, self-correction, and human-in-the-loop safety mechanisms.
-                            </p>
-                        </ScrollFlowText>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {ADVANCED_FEATURES.map((feat, index) => {
-                            const Icon = feat.icon;
-                            return (
-                                <ScrollRevealCard
-                                    key={feat.title}
-                                    variant={index % 2 === 0 ? 'pop' : 'zoom'}
-                                    delay={(index % 3) * 100}
-                                >
-                                    <SpotlightCard
-                                        onClick={() => openFeatureModal(feat)}
-                                        className="h-full p-6 flex flex-col justify-between gap-4 group"
-                                    >
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between">
-                                                <span className="px-3 py-1 rounded-full bg-blue-50 dark:bg-[#07102a]/90 border border-blue-200 dark:border-sky-400/25 text-xs font-mono text-blue-700 dark:text-sky-300">
-                                                    {feat.tag}
-                                                </span>
-                                                <Icon className="w-5 h-5 text-slate-400 dark:text-blue-200/60 group-hover:text-blue-600 dark:group-hover:text-sky-300 transition-colors" />
                                             </div>
 
-                                            <ScrollFlowText delay={(index % 3) * 60 + 60}>
+                                            <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-blue-400/15">
+                                                {service.engines.map((eng) => (
+                                                    <span
+                                                        key={eng}
+                                                        className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#07102a]/85 border border-slate-200 dark:border-blue-400/20 text-xs font-mono text-slate-700 dark:text-blue-100"
+                                                    >
+                                                        {eng}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </SpotlightCard>
+                                    </ScrollRevealCard>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </FullViewportSection>
+
+                {/* Page 4: Advanced System Features */}
+                <FullViewportSection id="overview-features" onVisible={setActiveSection}>
+                    <div className="space-y-6">
+                        <div className="space-y-1.5">
+                            <ScrollFlowText delay={0}>
+                                <span className="block text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
+                                    04 · Advanced System Features
+                                </span>
+                            </ScrollFlowText>
+                            <ScrollFlowText delay={70}>
+                                <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                    Agentic Intelligence &amp; Verification
+                                </h3>
+                            </ScrollFlowText>
+                            <ScrollFlowText delay={130}>
+                                <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
+                                    Built-in semantic profiling, self-correction, and human-in-the-loop safety mechanisms.
+                                </p>
+                            </ScrollFlowText>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {ADVANCED_FEATURES.map((feat, index) => {
+                                const Icon = feat.icon;
+                                return (
+                                    <ScrollRevealCard
+                                        key={feat.title}
+                                        variant={index % 2 === 0 ? 'pop' : 'zoom'}
+                                        delay={(index % 3) * 85}
+                                    >
+                                        <SpotlightCard
+                                            onClick={() => openFeatureModal(feat)}
+                                            className="h-full p-5 flex flex-col justify-between gap-3 group"
+                                        >
+                                            <div className="space-y-2.5">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="px-3 py-0.5 rounded-full bg-blue-50 dark:bg-[#07102a]/90 border border-blue-200 dark:border-sky-400/25 text-xs font-mono text-blue-700 dark:text-sky-300">
+                                                        {feat.tag}
+                                                    </span>
+                                                    <Icon className="w-5 h-5 text-slate-400 dark:text-blue-200/60 group-hover:text-blue-600 dark:group-hover:text-sky-300 transition-colors" />
+                                                </div>
+
                                                 <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
                                                     {feat.title}
                                                 </h4>
-                                            </ScrollFlowText>
 
-                                            <ScrollFlowText delay={(index % 3) * 60 + 120}>
                                                 <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                                     {feat.detail}
                                                 </p>
-                                            </ScrollFlowText>
-                                        </div>
+                                            </div>
 
-                                        <div className="text-xs font-semibold text-blue-600 dark:text-sky-400/90 group-hover:text-blue-700 dark:group-hover:text-sky-300 flex items-center gap-1.5 pt-1">
-                                            Inspect flow <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                                        </div>
-                                    </SpotlightCard>
-                                </ScrollRevealCard>
-                            );
-                        })}
+                                            <div className="text-xs font-semibold text-blue-600 dark:text-sky-400/90 group-hover:text-blue-700 dark:group-hover:text-sky-300 flex items-center gap-1.5 pt-1">
+                                                Inspect flow <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                                            </div>
+                                        </SpotlightCard>
+                                    </ScrollRevealCard>
+                                );
+                            })}
+                        </div>
                     </div>
-                </div>
-            </TrackedSection>
+                </FullViewportSection>
 
-            {/* Page 5: Governance, Privacy & Security Policies */}
-            <TrackedSection id="overview-policies" onVisible={setActiveSection}>
-                <ScrollRevealCard variant="pop">
-                    <SpotlightCard className="p-8 sm:p-10 space-y-7">
+                {/* Page 5: Governance, Privacy & Security Policies */}
+                <FullViewportSection id="overview-policies" onVisible={setActiveSection}>
+                    <div className="space-y-7">
                         <div className="space-y-2">
                             <ScrollFlowText delay={0}>
-                                <span className="text-sm font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                                <span className="block text-sm font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
                                     05 · Governance &amp; Compliance
                                 </span>
                             </ScrollFlowText>
-                            <ScrollFlowText delay={80}>
+                            <ScrollFlowText delay={70}>
                                 <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white flex items-center gap-3 tracking-tight">
                                     <Lock className="w-6 h-6 text-amber-500 dark:text-amber-300" />
                                     Privacy, Security &amp; Governance Policies
@@ -833,29 +813,25 @@ export function NexusOverview() {
                                 <ScrollRevealCard
                                     key={policy.title}
                                     variant="pop"
-                                    delay={index * 110}
+                                    delay={index * 100}
                                 >
                                     <SpotlightCard className="h-full p-6 space-y-3 bg-white/80 dark:bg-[#081230]/75">
                                         <span className="inline-block px-2.5 py-1 rounded-md bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                                             {policy.badge}
                                         </span>
-                                        <ScrollFlowText delay={index * 70 + 60}>
-                                            <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                                                {policy.title}
-                                            </h4>
-                                        </ScrollFlowText>
-                                        <ScrollFlowText delay={index * 70 + 120}>
-                                            <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
-                                                {policy.detail}
-                                            </p>
-                                        </ScrollFlowText>
+                                        <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                                            {policy.title}
+                                        </h4>
+                                        <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
+                                            {policy.detail}
+                                        </p>
                                     </SpotlightCard>
                                 </ScrollRevealCard>
                             ))}
                         </div>
 
-                        <ScrollFlowText delay={180}>
-                            <div className="pt-2">
+                        <ScrollFlowText delay={160}>
+                            <div className="pt-1">
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('setup')}
@@ -866,9 +842,9 @@ export function NexusOverview() {
                                 </button>
                             </div>
                         </ScrollFlowText>
-                    </SpotlightCard>
-                </ScrollRevealCard>
-            </TrackedSection>
+                    </div>
+                </FullViewportSection>
+            </div>
 
             {/* Interactive Center Flow Detail Pop-Up Modal */}
             <FlowPopupModal

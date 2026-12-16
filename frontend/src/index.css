@@ -12,6 +12,27 @@ body,
   color: #0f172a;
   scroll-behavior: smooth;
   transition: background-color 250ms ease, color 250ms ease;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
 }
 
 html.dark,
@@ -85,6 +106,29 @@ html.dark .nexus-hero-blue {
   box-shadow:
     0 28px 70px -24px rgba(3, 8, 28, 0.95),
     inset 0 1px 0 0 rgba(191, 219, 254, 0.14);
+}
+
+/* Full-screen translucent Glassmorphism canvas for Overview (Light & Dark) */
+.nexus-fullscreen-glass {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(110, 154, 255, 0.34), transparent 44%),
+    radial-gradient(circle at 84% 22%, rgba(252, 203, 136, 0.32), transparent 42%),
+    radial-gradient(ellipse 65% 45% at 52% 100%, rgba(125, 224, 238, 0.28), transparent 60%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.62) 0%, rgba(244, 248, 255, 0.48) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.65);
+}
+
+html.dark .nexus-fullscreen-glass {
+  background:
+    radial-gradient(circle at 80% 22%, rgba(217, 155, 92, 0.16), transparent 40%),
+    radial-gradient(ellipse 65% 48% at 50% 100%, rgba(34, 184, 218, 0.18), transparent 64%),
+    radial-gradient(circle at 16% 24%, rgba(37, 99, 235, 0.22), transparent 46%),
+    linear-gradient(145deg, rgba(16, 33, 76, 0.54) 0%, rgba(7, 16, 42, 0.46) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 0 rgba(191, 219, 254, 0.12);
 }
 
 /* Overview interactive cursor-tracked spotlight card */
@@ -218,6 +262,44 @@ html.dark .nexus-spotlight-card:hover {
   animation: backdropFadeIn 240ms ease-out forwards;
 }
 
+@keyframes dialLabelRoll {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+
+.animate-dial-label {
+  animation: dialLabelRoll 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stageMaterialize {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+    filter: blur(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.008);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.animate-stage-appear {
+  opacity: 0;
+  animation: stageMaterialize 620ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+}
+
 @keyframes gradientTextFlow {
   0% {
     background-position: 0% center;
@@ -294,61 +376,61 @@ html.dark .animate-gradient-text {
 
 @keyframes dbFloatA {
   0% {
-    transform: translate3d(0vw, 0vh, 0) rotate(-6deg) scale(0.95);
+    transform: perspective(800px) translate3d(0vw, 0vh, 0px) rotateX(14deg) rotateY(-18deg) rotateZ(-6deg) scale(0.96);
   }
   33% {
-    transform: translate3d(28vw, 18vh, 0) rotate(8deg) scale(1.06);
+    transform: perspective(800px) translate3d(26vw, 14vh, 30px) rotateX(-12deg) rotateY(16deg) rotateZ(7deg) scale(1.06);
   }
   66% {
-    transform: translate3d(58vw, -10vh, 0) rotate(-4deg) scale(1);
+    transform: perspective(800px) translate3d(54vw, -8vh, 18px) rotateX(16deg) rotateY(-12deg) rotateZ(-4deg) scale(1.02);
   }
   100% {
-    transform: translate3d(12vw, 34vh, 0) rotate(10deg) scale(1.04);
+    transform: perspective(800px) translate3d(14vw, 28vh, 36px) rotateX(-10deg) rotateY(20deg) rotateZ(9deg) scale(1.05);
   }
 }
 
 @keyframes dbFloatB {
   0% {
-    transform: translate3d(0vw, 0vh, 0) rotate(6deg) scale(1);
+    transform: perspective(800px) translate3d(0vw, 0vh, 10px) rotateX(-14deg) rotateY(18deg) rotateZ(6deg) scale(1);
   }
   35% {
-    transform: translate3d(-32vw, 22vh, 0) rotate(-9deg) scale(1.08);
+    transform: perspective(800px) translate3d(-28vw, 18vh, 36px) rotateX(14deg) rotateY(-16deg) rotateZ(-8deg) scale(1.08);
   }
   70% {
-    transform: translate3d(-55vw, -12vh, 0) rotate(5deg) scale(0.94);
+    transform: perspective(800px) translate3d(-50vw, -10vh, 12px) rotateX(-12deg) rotateY(14deg) rotateZ(5deg) scale(0.95);
   }
   100% {
-    transform: translate3d(-18vw, 36vh, 0) rotate(-7deg) scale(1.03);
+    transform: perspective(800px) translate3d(-16vw, 30vh, 28px) rotateX(12deg) rotateY(-20deg) rotateZ(-6deg) scale(1.04);
   }
 }
 
 @keyframes dbFloatC {
   0% {
-    transform: translate3d(0vw, 0vh, 0) rotate(0deg) scale(0.96);
+    transform: perspective(800px) translate3d(0vw, 0vh, 8px) rotateX(12deg) rotateY(14deg) rotateZ(0deg) scale(0.97);
   }
   40% {
-    transform: translate3d(34vw, -26vh, 0) rotate(12deg) scale(1.07);
+    transform: perspective(800px) translate3d(30vw, -22vh, 34px) rotateX(-16deg) rotateY(-16deg) rotateZ(11deg) scale(1.08);
   }
   75% {
-    transform: translate3d(-22vw, -38vh, 0) rotate(-8deg) scale(1);
+    transform: perspective(800px) translate3d(-20vw, -30vh, 18px) rotateX(10deg) rotateY(18deg) rotateZ(-7deg) scale(1);
   }
   100% {
-    transform: translate3d(18vw, -14vh, 0) rotate(6deg) scale(1.04);
+    transform: perspective(800px) translate3d(16vw, -12vh, 30px) rotateX(-12deg) rotateY(-14deg) rotateZ(6deg) scale(1.05);
   }
 }
 
 @keyframes dbFloatD {
   0% {
-    transform: translate3d(0vw, 0vh, 0) rotate(-5deg) scale(1.02);
+    transform: perspective(800px) translate3d(0vw, 0vh, 12px) rotateX(-12deg) rotateY(-16deg) rotateZ(-5deg) scale(1.02);
   }
   30% {
-    transform: translate3d(-28vw, -24vh, 0) rotate(9deg) scale(0.95);
+    transform: perspective(800px) translate3d(-24vw, -20vh, 34px) rotateX(16deg) rotateY(16deg) rotateZ(8deg) scale(0.96);
   }
   65% {
-    transform: translate3d(24vw, -34vh, 0) rotate(-10deg) scale(1.08);
+    transform: perspective(800px) translate3d(22vw, -28vh, 22px) rotateX(-14deg) rotateY(-18deg) rotateZ(-9deg) scale(1.08);
   }
   100% {
-    transform: translate3d(-14vw, -10vh, 0) rotate(4deg) scale(1);
+    transform: perspective(800px) translate3d(-12vw, -8vh, 32px) rotateX(10deg) rotateY(14deg) rotateZ(4deg) scale(1);
   }
 }
 
@@ -379,6 +461,8 @@ html.dark .animate-gradient-text {
   .animate-modal-pop,
   .animate-backdrop-fade,
   .animate-gradient-text,
+  .animate-dial-label,
+  .animate-stage-appear,
   .animate-db-marquee,
   .animate-db-float-a,
   .animate-db-float-b,

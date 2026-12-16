@@ -35,7 +35,13 @@ export function TabNav() {
     );
 
     return (
-        <nav className="border-b border-slate-200/90 dark:border-[#1b2f5c] bg-white/80 dark:bg-[#081026]/80 backdrop-blur-md px-6 py-1.5 flex items-center justify-between gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-colors duration-250">
+        <nav
+            className={`sticky top-0 z-40 border-b px-6 py-1.5 flex items-center justify-between gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-colors duration-250 ${
+                activeTab === 'overview'
+                    ? 'border-slate-300/25 dark:border-blue-400/10 bg-transparent backdrop-blur-md'
+                    : 'border-slate-200/90 dark:border-[#1b2f5c] bg-white/80 dark:bg-[#081026]/80 backdrop-blur-md'
+            }`}
+        >
             <div className="flex items-center gap-1">
                 {TABS.map((tab) => {
                     const Icon = tab.icon;

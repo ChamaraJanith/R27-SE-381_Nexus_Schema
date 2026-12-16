@@ -177,25 +177,45 @@ export function DatabaseFlowBar() {
 }
 
 /**
- * Renders logo-only icons of the 7 databases drifting smoothly across the entire Overview viewport
- * behind the glassmorphic cards so card text stays completely unobstructed.
+ * Renders 3D floating logo objects of the 7 databases drifting smoothly across the full page
+ * with layered extruded depth, specular highlights, and soft edge fade so they never clip harshly.
  */
 export function FloatingDatabaseLogos() {
     return (
         <div
             aria-hidden="true"
-            className="pointer-events-none fixed top-28 inset-x-0 bottom-0 z-0 overflow-hidden"
+            className="pointer-events-none fixed inset-0 z-[2] overflow-hidden"
+            style={{ perspective: '1000px' }}
         >
             {DATABASE_ENGINES.map((db) => (
                 <div
                     key={db.name}
-                    style={{ animationDelay: db.floatDelay }}
-                    className={`absolute ${db.floatPositionClass} ${db.floatAnimClass} opacity-85`}
+                    style={{ animationDelay: db.floatDelay, transformStyle: 'preserve-3d' }}
+                    className={`absolute ${db.floatPositionClass} ${db.floatAnimClass}`}
                 >
-                    <div
-                        className={`w-14 h-14 sm:w-16 sm:h-16 p-3.5 rounded-2xl border backdrop-blur-md ${db.floatColor}`}
-                    >
-                        {db.icon}
+                    <div className="relative w-16 h-16 sm:w-[72px] sm:h-[72px]" style={{ transformStyle: 'preserve-3d' }}>
+                        {/* 3D Extruded Back Depth Plate */}
+                        <div
+                            style={{ transform: 'translate3d(6px, 7px, -12px)' }}
+                            className={`absolute inset-0 rounded-2xl border opacity-55 dark:opacity-70 blur-[1px] ${db.floatColor}`}
+                        />
+
+                        {/* Main Glossy 3D Front Tile */}
+                        <div
+                            className={`relative w-full h-full p-3.5 rounded-2xl border backdrop-blur-md shadow-[0_20px_35px_-10px_rgba(2,6,23,0.55),inset_0_2px_4px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(2,6,23,0.35)] ${db.floatColor}`}
+                        >
+                            {/* Top-left specular 3D glass highlight */}
+                            <div
+                                className="pointer-events-none absolute inset-0 rounded-2xl"
+                                style={{
+                                    background:
+                                        'linear-gradient(135deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.06) 45%, transparent 70%)',
+                                }}
+                            />
+                            <div className="relative z-10 w-full h-full drop-shadow-[0_4px_8px_rgba(2,6,23,0.45)]">
+                                {db.icon}
+                            </div>
+                        </div>
                     </div>
                 </div>
             ))}

@@ -93,9 +93,18 @@ export function TopHeader() {
         void pingBackend();
     }, [pingBackend]);
 
+    const activeTab = useNexusStore((s) => s.activeTab);
+    const isOverview = activeTab === 'overview';
+
     return (
         <>
-            <header className="border-b border-slate-200/90 dark:border-[#1b2f5c] bg-white/85 dark:bg-[#09122b]/90 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-4 transition-colors duration-250">
+            <header
+                className={`relative z-40 border-b px-6 py-4 flex flex-wrap items-center justify-between gap-4 transition-colors duration-250 ${
+                    isOverview
+                        ? 'border-slate-300/20 dark:border-blue-400/10 bg-transparent'
+                        : 'border-slate-200/90 dark:border-[#1b2f5c] bg-white/85 dark:bg-[#09122b]/90 backdrop-blur'
+                }`}
+            >
                 <button
                     type="button"
                     onClick={() => setActiveTab('overview')}

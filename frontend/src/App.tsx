@@ -18,11 +18,23 @@ export default function App() {
   const activeTab = useNexusStore((s) => s.activeTab);
 
   return (
-    <div className="min-h-screen bg-[#f4f7fc] bg-[radial-gradient(ellipse_85%_55%_at_50%_0%,rgba(96,165,250,0.22),transparent)] dark:bg-[#060d1f] dark:bg-[radial-gradient(ellipse_85%_55%_at_50%_0%,rgba(30,64,175,0.2),transparent)] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-250">
+    <div
+      className={`min-h-screen text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-250 ${
+        activeTab === 'overview'
+          ? 'bg-[#f4f7fc] dark:bg-[#060d1f]'
+          : 'bg-[#f4f7fc] bg-[radial-gradient(ellipse_85%_55%_at_50%_0%,rgba(96,165,250,0.22),transparent)] dark:bg-[#060d1f] dark:bg-[radial-gradient(ellipse_85%_55%_at_50%_0%,rgba(30,64,175,0.2),transparent)]'
+      }`}
+    >
       <TopHeader />
       <TabNav />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6">
+      <main
+        className={
+          activeTab === 'overview'
+            ? 'flex-1 w-full flex flex-col'
+            : 'flex-1 max-w-7xl w-full mx-auto p-6'
+        }
+      >
         {activeTab === 'overview' && <NexusOverview />}
         {activeTab === 'setup' && <MigrationSetup />}
         {activeTab === 'pipeline' && <LivePipeline />}
