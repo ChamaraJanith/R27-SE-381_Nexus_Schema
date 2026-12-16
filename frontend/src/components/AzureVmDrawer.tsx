@@ -100,7 +100,12 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
                 setDeviceCode(null);
             }
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : "Failed to load Azure VM status");
+            const msg = err instanceof Error ? err.message : "Failed to load Azure VM status";
+            setError(
+                msg === "Failed to fetch"
+                    ? "FastAPI backend (localhost:8000) is offline. Click 'Start Backend' in the top header first. | Error log: Failed to fetch"
+                    : msg
+            );
         } finally {
             setLoading(false);
         }
