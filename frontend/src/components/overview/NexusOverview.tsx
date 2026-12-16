@@ -413,37 +413,37 @@ export function NexusOverview() {
                             <div className="flex flex-wrap items-center justify-center gap-2 font-medium">
                                 <span
                                     className={`px-3 py-1.5 rounded-lg border ${
-                                        vmIsOn
-                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                                            : vmTransitioning
-                                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                                                : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                                        apiServerRunning
+                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
+                                            : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
                                     }`}
                                 >
-                                    1. Azure VM{' '}
-                                    <span
-                                        className={
-                                            vmIsOn
-                                                ? 'text-emerald-300'
-                                                : vmTransitioning
-                                                    ? 'text-amber-300'
-                                                    : 'text-rose-300'
-                                        }
-                                    >
-                                        ({vmIsOn ? 'ON' : vmTransitioning ? vmPowerState : 'OFF'})
+                                    1. Start Backend{' '}
+                                    <span className={apiServerRunning ? 'text-emerald-600 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-300'}>
+                                        ({apiServerRunning ? 'ON' : 'OFF'})
                                     </span>
                                 </span>
                                 <span className="text-slate-500 font-bold">+</span>
                                 <span
                                     className={`px-3 py-1.5 rounded-lg border ${
-                                        apiServerRunning
-                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
-                                            : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                                        vmIsOn
+                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
+                                            : vmTransitioning
+                                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-200'
+                                                : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
                                     }`}
                                 >
-                                    2. Start Backend{' '}
-                                    <span className={apiServerRunning ? 'text-emerald-300' : 'text-rose-300'}>
-                                        ({apiServerRunning ? 'ON' : 'OFF'})
+                                    2. Azure VM{' '}
+                                    <span
+                                        className={
+                                            vmIsOn
+                                                ? 'text-emerald-600 dark:text-emerald-300'
+                                                : vmTransitioning
+                                                    ? 'text-amber-600 dark:text-amber-300'
+                                                    : 'text-rose-600 dark:text-rose-300'
+                                        }
+                                    >
+                                        ({vmIsOn ? 'ON' : vmTransitioning ? vmPowerState : 'OFF'})
                                     </span>
                                 </span>
                                 <span className="text-slate-500 font-bold">+</span>
