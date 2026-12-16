@@ -64,6 +64,7 @@ interface NexusState {
     setSourceEndpoint: (val: string) => void;
     setTargetEndpoint: (val: string) => void;
     setPrivacyMode: (mode: PrivacyMode) => void;
+    setApiError: (msg: string | null) => void;
     clearError: () => void;
     disconnectStream: () => void;
 
@@ -112,6 +113,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
     setSourceEndpoint: (sourceEndpoint) => set({ sourceEndpoint }),
     setTargetEndpoint: (targetEndpoint) => set({ targetEndpoint }),
     setPrivacyMode: (privacyMode) => set({ privacyMode }),
+    setApiError: (apiError) => set({ apiError }),
     clearError: () => set({ apiError: null }),
 
     /** Cleanly tears down any active WebSocket telemetry stream and clears its handle. */
@@ -133,7 +135,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
                 backendOnline: false,
                 apiError: extractApiError(
                     err,
-                    'FastAPI backend (localhost:8000) is offline. Start the backend server to execute migrations.'
+                    "FastAPI backend (localhost:8000) is offline. Click 'Start Backend' in the header or run uvicorn in backend/."
                 ),
             });
         }

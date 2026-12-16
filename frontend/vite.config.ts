@@ -9,7 +9,10 @@ import tailwindcss from '@tailwindcss/vite';
 /** Local dev-only Vite middleware that lets the UI start FastAPI without extra terminal commands. */
 function backendLauncherPlugin(): Plugin {
   const backendDir = path.resolve(import.meta.dirname, '../backend');
-  const venvPython = path.join(backendDir, '.venv', 'Scripts', 'python.exe');
+  const venvPython =
+    process.platform === 'win32'
+      ? path.join(backendDir, '.venv', 'Scripts', 'python.exe')
+      : path.join(backendDir, '.venv', 'bin', 'python');
 
   const isPortOpen = (port: number): Promise<boolean> =>
     new Promise((resolve) => {
@@ -50,7 +53,9 @@ function backendLauncherPlugin(): Plugin {
           res.end(
             JSON.stringify({
               ok: false,
-              error: `Backend virtual environment not found at ${venvPython}`,
+              error:
+                'Backend Python virtual environment (.venv) is missing. Run "cd backend && python -m venv .venv && pip install -r requirements.txt" first. ' +
+                `| Error log: Not found at ${venvPython}`,
             })
           );
           return;
@@ -62,10 +67,48 @@ function backendLauncherPlugin(): Plugin {
           {
             cwd: backendDir,
             detached: true,
-            stdio: 'ignore',
+            stdio: ['ignore', 'pipe', 'pipe'],
             windowsHide: true,
           }
         );
+
+        let stderrBuf = '';
+        child.stderr?.on('data', (chunk: Buffer) => {
+          stderrBuf += chunk.toString();
+        });
+
+        // Wait briefly to catch immediate startup crashes (missing pip packages or invalid .env).
+        const earlyFailure = await new Promise<string | null>((resolve) => {
+          const timer = setTimeout(() => resolve(null), 1200);
+          child.once('error', (err) => {
+            clearTimeout(timer);
+            resolve(err.message);
+          });
+          child.once('exit', (code) => {
+            clearTimeout(timer);
+            if (code !== 0) {
+              resolve(stderrBuf.trim() || `Process exited immediately with code ${code}`);
+            } else {
+              resolve(null);
+            }
+          });
+        });
+
+        if (earlyFailure) {
+          res.statusCode = 500;
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error:
+                'Backend crashed on startup (check backend/.venv dependencies and backend/.env). ' +
+                `| Error log: ${earlyFailure.slice(-600)}`,
+            })
+          );
+          return;
+        }
+
+        child.stdout?.destroy();
+        child.stderr?.destroy();
         child.unref();
 
         res.statusCode = 200;

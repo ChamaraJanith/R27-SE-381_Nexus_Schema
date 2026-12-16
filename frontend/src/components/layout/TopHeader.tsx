@@ -18,6 +18,7 @@ export function TopHeader() {
     const direction = useNexusStore((s) => s.direction);
     const currentJobId = useNexusStore((s) => s.currentJobId);
     const pingBackend = useNexusStore((s) => s.pingBackend);
+    const setApiError = useNexusStore((s) => s.setApiError);
     const handlePostgresReady = useCallback(() => {
         void pingBackend();
     }, [pingBackend]);
@@ -28,6 +29,11 @@ export function TopHeader() {
         try {
             const res = await fetch('/__dev/start-backend', { method: 'POST' });
             if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                setApiError(
+                    errBody.error ||
+                        `Could not launch backend automatically (HTTP ${res.status}). Start uvicorn manually in backend/.`
+                );
                 return;
             }
             // Poll briefly while Uvicorn boots so the header updates without a manual refresh.
@@ -38,6 +44,12 @@ export function TopHeader() {
                     break;
                 }
             }
+        } catch (err: unknown) {
+            setApiError(
+                err instanceof Error
+                    ? `Failed to trigger backend launcher. | Error log: ${err.message}`
+                    : 'Failed to trigger backend launcher.'
+            );
         } finally {
             setStartingBackend(false);
         }

@@ -44,6 +44,10 @@ export function extractApiError(err: unknown, fallback: string): string {
         if (Array.isArray(detail) && detail.length > 0) {
             return detail.map((d: { msg?: string }) => d.msg ?? JSON.stringify(d)).join('; ');
         }
+        // Prefer the caller's meaningful fallback over Axios's generic "Network Error" when no HTTP response arrived.
+        if (!err.response || err.code === 'ERR_NETWORK') {
+            return fallback;
+        }
         return err.message || fallback;
     }
     return err instanceof Error ? err.message : fallback;
