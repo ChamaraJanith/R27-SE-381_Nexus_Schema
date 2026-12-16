@@ -9,4 +9,13 @@ body,
   padding: 0;
   background-color: #020617;
   color: #f1f5f9;
+  scroll-behavior: smooth;
+}
+
+/* Subtle engineering grid pattern used on the NEXUS Overview hero surface. */
+.nexus-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+  background-size: 32px 32px;
 }

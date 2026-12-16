@@ -15,6 +15,7 @@ export function TopHeader() {
     const currentJobId = useNexusStore((s) => s.currentJobId);
     const pingBackend = useNexusStore((s) => s.pingBackend);
     const clearError = useNexusStore((s) => s.clearError);
+    const setActiveTab = useNexusStore((s) => s.setActiveTab);
 
     // Probe the FastAPI health endpoint once on mount so the user sees live connectivity immediately.
     useEffect(() => {
@@ -24,8 +25,13 @@ export function TopHeader() {
     return (
         <>
             <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-400">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('overview')}
+                    className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 rounded-lg"
+                    title="Return to NEXUS Overview"
+                >
+                    <div className="p-2 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-400 group-hover:border-teal-400 transition">
                         <Database className="w-6 h-6" />
                     </div>
                     <div>
@@ -36,7 +42,7 @@ export function TopHeader() {
                             Bi-Directional SQL ↔ NoSQL Conversion &amp; Semantic Preservation Engine
                         </p>
                     </div>
-                </div>
+                </button>
 
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                     {currentJobId && (

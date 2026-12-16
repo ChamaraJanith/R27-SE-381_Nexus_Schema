@@ -23,7 +23,7 @@ import { nexusApi, extractApiError } from '../services/nexusApi';
 import type { JobStreamHandle } from '../services/nexusApi';
 
 /** Top-level navigation tabs corresponding to each migration workflow stage. */
-export type ActiveTab = 'setup' | 'pipeline' | 'ir_graph' | 'c2_guardrails' | 'audit';
+export type ActiveTab = 'overview' | 'setup' | 'pipeline' | 'ir_graph' | 'c2_guardrails' | 'audit';
 
 /** Shape of the global Zustand store including configuration, telemetry, and domain artifacts. */
 interface NexusState {
@@ -79,7 +79,7 @@ interface NexusState {
 
 /** Central Zustand store coordinating migration setup, live execution, and HITL actions. */
 export const useNexusStore = create<NexusState>((set, get) => ({
-    activeTab: 'setup',
+    activeTab: 'overview',
     backendOnline: false,
     apiError: null,
 

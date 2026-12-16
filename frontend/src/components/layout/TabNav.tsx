@@ -4,6 +4,7 @@
  */
 
 import {
+    Compass,
     ArrowRightLeft,
     GitBranch,
     Network,
@@ -13,8 +14,9 @@ import {
 import { useNexusStore } from '../../store/useNexusStore';
 import type { ActiveTab } from '../../store/useNexusStore';
 
-/** Ordered tab definitions matching the 5-stage NEXUS workflow. */
+/** Ordered tab definitions matching the Overview landing page and 5-stage NEXUS workflow. */
 const TABS: { key: ActiveTab; label: string; icon: typeof ArrowRightLeft }[] = [
+    { key: 'overview', label: 'Overview', icon: Compass },
     { key: 'setup', label: '1. Migration Setup', icon: ArrowRightLeft },
     { key: 'pipeline', label: '2. Agentic Pipeline', icon: GitBranch },
     { key: 'ir_graph', label: '3. C1 Unified IR Graph', icon: Network },

@@ -6,6 +6,7 @@
 import { useNexusStore } from './store/useNexusStore';
 import { TopHeader } from './components/layout/TopHeader';
 import { TabNav } from './components/layout/TabNav';
+import { NexusOverview } from './components/overview/NexusOverview';
 import { MigrationSetup } from './components/setup/MigrationSetup';
 import { LivePipeline } from './components/pipeline/LivePipeline';
 import { IrGraphViewer } from './components/ir_graph/IrGraphViewer';
@@ -22,6 +23,7 @@ export default function App() {
       <TabNav />
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-6">
+        {activeTab === 'overview' && <NexusOverview />}
         {activeTab === 'setup' && <MigrationSetup />}
         {activeTab === 'pipeline' && <LivePipeline />}
         {activeTab === 'ir_graph' && <IrGraphViewer />}
