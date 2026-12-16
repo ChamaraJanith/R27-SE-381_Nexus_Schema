@@ -22,7 +22,13 @@ export default function App() {
       <TopHeader />
       <TabNav />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6">
+      <main
+        className={
+          activeTab === 'overview'
+            ? 'flex-1 w-full flex flex-col'
+            : 'flex-1 max-w-7xl w-full mx-auto p-6'
+        }
+      >
         {activeTab === 'overview' && <NexusOverview />}
         {activeTab === 'setup' && <MigrationSetup />}
         {activeTab === 'pipeline' && <LivePipeline />}
