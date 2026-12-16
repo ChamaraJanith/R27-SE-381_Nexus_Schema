@@ -205,7 +205,7 @@ export function FlowPopupModal({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-backdrop-fade bg-slate-950/75 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-backdrop-fade bg-slate-900/40 dark:bg-[#04091a]/80 backdrop-blur-md"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
@@ -213,24 +213,24 @@ export function FlowPopupModal({
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="animate-modal-pop w-full max-w-2xl nexus-glass rounded-3xl border border-teal-400/25 shadow-[0_32px_90px_-15px_rgba(20,184,166,0.3)] overflow-hidden"
+                className="animate-modal-pop w-full max-w-2xl nexus-glass rounded-3xl border border-slate-200 dark:border-sky-400/30 shadow-[0_32px_90px_-15px_rgba(37,99,235,0.22)] dark:shadow-[0_32px_90px_-15px_rgba(56,189,248,0.3)] overflow-hidden"
             >
-                <div className="px-6 py-5 border-b border-slate-800/80 flex items-start justify-between gap-4 bg-gradient-to-r from-teal-500/10 via-sky-500/5 to-purple-500/10">
+                <div className="px-6 py-5 border-b border-slate-200/80 dark:border-blue-400/15 flex items-start justify-between gap-4 bg-gradient-to-r from-blue-500/10 via-sky-500/5 to-amber-500/10 dark:from-sky-500/15 dark:via-blue-500/10 dark:to-indigo-500/15">
                     <div>
                         {badge && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-teal-500/15 text-teal-300 border border-teal-500/30 mb-2">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-blue-600/10 dark:bg-sky-500/15 text-blue-700 dark:text-sky-300 border border-blue-500/25 dark:border-sky-400/30 mb-2">
                                 {badge}
                             </span>
                         )}
-                        <h3 className="text-lg sm:text-xl font-bold text-white">{title}</h3>
-                        {subtitle && <p className="text-xs sm:text-sm text-slate-400 mt-1">{subtitle}</p>}
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{title}</h3>
+                        {subtitle && <p className="text-xs sm:text-sm text-slate-600 dark:text-blue-200/75 mt-1">{subtitle}</p>}
                     </div>
 
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label="Close pop-up"
-                        className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-white transition cursor-pointer"
+                        className="p-2 rounded-xl bg-white/80 hover:bg-white dark:bg-[#0a1433]/90 dark:hover:bg-[#11224d] border border-slate-200 dark:border-blue-400/20 text-slate-500 hover:text-slate-900 dark:text-blue-200/75 dark:hover:text-white transition cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>

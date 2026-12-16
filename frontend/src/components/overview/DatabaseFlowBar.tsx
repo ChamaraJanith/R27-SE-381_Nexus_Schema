@@ -22,9 +22,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'MS SQL Server',
         category: 'SQL',
-        accentClass: 'text-rose-400 bg-rose-500/15 border-rose-400/30',
-        badgeClass: 'text-sky-300 bg-sky-500/10 border-sky-400/25',
-        floatColor: 'text-rose-400 bg-rose-500/20 border-rose-400/50 shadow-[0_0_36px_-2px_rgba(244,63,94,0.65)]',
+        accentClass: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 dark:bg-rose-500/15 border-rose-500/25 dark:border-rose-400/30',
+        badgeClass: 'text-blue-700 dark:text-sky-300 bg-blue-500/10 dark:bg-sky-500/10 border-blue-500/25 dark:border-sky-400/25',
+        floatColor: 'text-rose-600 dark:text-rose-400 bg-rose-500/15 dark:bg-rose-500/20 border-rose-500/40 dark:border-rose-400/50 shadow-[0_10px_30px_-6px_rgba(244,63,94,0.35)] dark:shadow-[0_0_36px_-2px_rgba(244,63,94,0.65)]',
         floatPositionClass: 'top-[10%] left-[2%]',
         floatAnimClass: 'animate-db-float-a',
         floatDelay: '0s',
@@ -39,9 +39,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'MySQL',
         category: 'SQL',
-        accentClass: 'text-amber-300 bg-amber-500/15 border-amber-400/30',
-        badgeClass: 'text-sky-300 bg-sky-500/10 border-sky-400/25',
-        floatColor: 'text-amber-300 bg-amber-500/20 border-amber-300/50 shadow-[0_0_36px_-2px_rgba(251,191,36,0.6)]',
+        accentClass: 'text-amber-600 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/15 border-amber-500/25 dark:border-amber-400/30',
+        badgeClass: 'text-blue-700 dark:text-sky-300 bg-blue-500/10 dark:bg-sky-500/10 border-blue-500/25 dark:border-sky-400/25',
+        floatColor: 'text-amber-600 dark:text-amber-300 bg-amber-500/15 dark:bg-amber-500/20 border-amber-500/40 dark:border-amber-300/50 shadow-[0_10px_30px_-6px_rgba(245,158,11,0.35)] dark:shadow-[0_0_36px_-2px_rgba(251,191,36,0.6)]',
         floatPositionClass: 'top-[18%] right-[3%]',
         floatAnimClass: 'animate-db-float-b',
         floatDelay: '-4s',
@@ -55,9 +55,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'PostgreSQL',
         category: 'SQL',
-        accentClass: 'text-blue-400 bg-blue-500/15 border-blue-400/30',
-        badgeClass: 'text-sky-300 bg-sky-500/10 border-sky-400/25',
-        floatColor: 'text-blue-400 bg-blue-500/20 border-blue-400/50 shadow-[0_0_36px_-2px_rgba(96,165,250,0.65)]',
+        accentClass: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 dark:bg-blue-500/15 border-blue-500/25 dark:border-blue-400/30',
+        badgeClass: 'text-blue-700 dark:text-sky-300 bg-blue-500/10 dark:bg-sky-500/10 border-blue-500/25 dark:border-sky-400/25',
+        floatColor: 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-500/20 border-blue-500/40 dark:border-blue-400/50 shadow-[0_10px_30px_-6px_rgba(59,130,246,0.35)] dark:shadow-[0_0_36px_-2px_rgba(96,165,250,0.65)]',
         floatPositionClass: 'top-[50%] left-[2%]',
         floatAnimClass: 'animate-db-float-c',
         floatDelay: '-7s',
@@ -73,9 +73,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'MongoDB',
         category: 'NoSQL',
-        accentClass: 'text-emerald-400 bg-emerald-500/15 border-emerald-400/30',
-        badgeClass: 'text-purple-300 bg-purple-500/10 border-purple-400/25',
-        floatColor: 'text-emerald-400 bg-emerald-500/20 border-emerald-400/50 shadow-[0_0_36px_-2px_rgba(52,211,153,0.65)]',
+        accentClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/25 dark:border-emerald-400/30',
+        badgeClass: 'text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/25 dark:border-purple-400/25',
+        floatColor: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/40 dark:border-emerald-400/50 shadow-[0_10px_30px_-6px_rgba(16,185,129,0.35)] dark:shadow-[0_0_36px_-2px_rgba(52,211,153,0.65)]',
         floatPositionClass: 'bottom-[10%] left-[6%]',
         floatAnimClass: 'animate-db-float-a',
         floatDelay: '-11s',
@@ -89,9 +89,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'Redis',
         category: 'NoSQL',
-        accentClass: 'text-red-400 bg-red-500/15 border-red-400/30',
-        badgeClass: 'text-purple-300 bg-purple-500/10 border-purple-400/25',
-        floatColor: 'text-red-400 bg-red-500/20 border-red-400/50 shadow-[0_0_36px_-2px_rgba(248,113,113,0.65)]',
+        accentClass: 'text-red-600 dark:text-red-400 bg-red-500/10 dark:bg-red-500/15 border-red-500/25 dark:border-red-400/30',
+        badgeClass: 'text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/25 dark:border-purple-400/25',
+        floatColor: 'text-red-600 dark:text-red-400 bg-red-500/15 dark:bg-red-500/20 border-red-500/40 dark:border-red-400/50 shadow-[0_10px_30px_-6px_rgba(239,68,68,0.35)] dark:shadow-[0_0_36px_-2px_rgba(248,113,113,0.65)]',
         floatPositionClass: 'bottom-[12%] right-[6%]',
         floatAnimClass: 'animate-db-float-d',
         floatDelay: '-5s',
@@ -106,9 +106,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'Neo4j',
         category: 'NoSQL',
-        accentClass: 'text-cyan-300 bg-cyan-500/15 border-cyan-400/30',
-        badgeClass: 'text-purple-300 bg-purple-500/10 border-purple-400/25',
-        floatColor: 'text-cyan-300 bg-cyan-500/20 border-cyan-300/50 shadow-[0_0_36px_-2px_rgba(34,211,238,0.65)]',
+        accentClass: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 dark:bg-cyan-500/15 border-cyan-500/25 dark:border-cyan-400/30',
+        badgeClass: 'text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/25 dark:border-purple-400/25',
+        floatColor: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/15 dark:bg-cyan-500/20 border-cyan-500/40 dark:border-cyan-300/50 shadow-[0_10px_30px_-6px_rgba(6,182,212,0.35)] dark:shadow-[0_0_36px_-2px_rgba(34,211,238,0.65)]',
         floatPositionClass: 'top-[38%] left-[44%]',
         floatAnimClass: 'animate-db-float-c',
         floatDelay: '-14s',
@@ -124,9 +124,9 @@ const DATABASE_ENGINES: DbEngineItem[] = [
     {
         name: 'Apache Cassandra',
         category: 'NoSQL',
-        accentClass: 'text-purple-400 bg-purple-500/15 border-purple-400/30',
-        badgeClass: 'text-purple-300 bg-purple-500/10 border-purple-400/25',
-        floatColor: 'text-purple-400 bg-purple-500/20 border-purple-400/50 shadow-[0_0_36px_-2px_rgba(192,132,252,0.65)]',
+        accentClass: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 dark:bg-purple-500/15 border-purple-500/25 dark:border-purple-400/30',
+        badgeClass: 'text-purple-700 dark:text-purple-300 bg-purple-500/10 border-purple-500/25 dark:border-purple-400/25',
+        floatColor: 'text-purple-600 dark:text-purple-400 bg-purple-500/15 dark:bg-purple-500/20 border-purple-500/40 dark:border-purple-400/50 shadow-[0_10px_30px_-6px_rgba(168,85,247,0.35)] dark:shadow-[0_0_36px_-2px_rgba(192,132,252,0.65)]',
         floatPositionClass: 'top-[62%] right-[4%]',
         floatAnimClass: 'animate-db-float-b',
         floatDelay: '-9s',
@@ -152,7 +152,7 @@ export function DatabaseFlowBar() {
                 {marqueeItems.map((db, idx) => (
                     <div
                         key={`${db.name}-${idx}`}
-                        className="nexus-glass shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl border border-white/[0.09] hover:border-teal-400/45 transition-colors"
+                        className="nexus-glass shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-blue-400/15 hover:border-blue-500/50 dark:hover:border-sky-400/50 transition-colors"
                     >
                         <span
                             className={`w-9 h-9 p-2 rounded-xl border ${db.accentClass} flex items-center justify-center`}
@@ -160,7 +160,7 @@ export function DatabaseFlowBar() {
                             {db.icon}
                         </span>
                         <div className="flex items-center gap-2.5">
-                            <span className="text-sm font-bold text-slate-100 whitespace-nowrap">
+                            <span className="text-sm font-bold text-slate-800 dark:text-blue-50 whitespace-nowrap">
                                 {db.name}
                             </span>
                             <span

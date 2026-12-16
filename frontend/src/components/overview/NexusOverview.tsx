@@ -35,6 +35,7 @@ import {
     SpotlightCard,
 } from '../ui/MotionPrimitives';
 import { DatabaseFlowBar, FloatingDatabaseLogos } from './DatabaseFlowBar';
+import { MechanicalDialNav } from './MechanicalDialNav';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
 
 const SECTIONS = [
@@ -384,41 +385,12 @@ export function NexusOverview() {
             {/* Ambient Logo-Only Floating 7 Databases Across the Overview UI */}
             <FloatingDatabaseLogos />
 
-            {/* Floating Right-Side Section Progress Dots */}
-            <nav
-                aria-label="Overview sections"
-                className="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-30 flex-col gap-3 px-2.5 py-3 rounded-2xl nexus-glass"
-            >
-                {SECTIONS.map((sec) => {
-                    const isActive = activeSection === sec.id;
-                    return (
-                        <button
-                            key={sec.id}
-                            type="button"
-                            onClick={() => scrollToSection(sec.id)}
-                            title={sec.label}
-                            className="group flex items-center justify-end gap-2.5 cursor-pointer"
-                        >
-                            <span
-                                className={`text-xs font-medium transition-all duration-200 ${
-                                    isActive
-                                        ? 'opacity-100 text-teal-300 translate-x-0'
-                                        : 'opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 text-slate-400'
-                                }`}
-                            >
-                                {sec.label}
-                            </span>
-                            <span
-                                className={`block rounded-full transition-all duration-300 ${
-                                    isActive
-                                        ? 'w-2.5 h-6 bg-gradient-to-b from-teal-400 to-sky-400 shadow-[0_0_10px_rgba(45,212,191,0.85)]'
-                                        : 'w-2 h-2 bg-slate-700 group-hover:bg-slate-400'
-                                }`}
-                            />
-                        </button>
-                    );
-                })}
-            </nav>
+            {/* Mechanical Half-Circle Rotary Scroll Navigator */}
+            <MechanicalDialNav
+                sections={SECTIONS}
+                activeSection={activeSection}
+                onSelectSection={scrollToSection}
+            />
 
             {/* Page 1: Flowing 7-Database Bar Above + Full-Width Purpose & Vision Hero Spotlight Card */}
             <TrackedSection id="overview-purpose" onVisible={setActiveSection} className="py-5 gap-6">
@@ -432,26 +404,26 @@ export function NexusOverview() {
                     }}
                     className="animate-flow-pop transition-transform duration-100 ease-out will-change-transform"
                 >
-                    <SpotlightCard className="p-8 sm:p-12 space-y-7 nexus-grid-bg">
+                    <SpotlightCard className="nexus-hero-blue p-8 sm:p-12 space-y-7 nexus-grid-bg">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <span
                                 style={{ animationDelay: '150ms' }}
-                                className="animate-text-flow inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-teal-400"
+                                className="animate-text-flow inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300/85"
                             >
-                                <Sparkles className="w-4 h-4" />
+                                <Sparkles className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                                 01 · Project Purpose &amp; Vision
                             </span>
                             <span
                                 style={{ animationDelay: '190ms' }}
                                 className={`animate-text-flow inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm border ${
                                     backendOnline
-                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                        : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                                        : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-300'
                                 }`}
                             >
                                 <span
                                     className={`w-2 h-2 rounded-full ${
-                                        backendOnline ? 'bg-emerald-400' : 'bg-rose-400'
+                                        backendOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'
                                     }`}
                                 />
                                 {backendOnline ? 'FastAPI Backend Online' : 'Backend Offline'}
@@ -463,16 +435,16 @@ export function NexusOverview() {
                                 style={{ animationDelay: '230ms' }}
                                 className="animate-text-flow"
                             >
-                                <h2 className="animate-gradient-text text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight leading-[1.14] drop-shadow-[0_0_24px_rgba(45,212,191,0.2)]">
-                                    NEXUS: Agentic Bi-Directional SQL ↔ NoSQL Migration &amp; Semantic Preservation Engine
+                                <h2 className="animate-gradient-text text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight leading-[1.14] dark:drop-shadow-[0_0_24px_rgba(56,189,248,0.22)]">
+                                    NEXUS Schema: Agentic Bi-Directional SQL ↔ NoSQL Migration &amp; Semantic Preservation Engine
                                 </h2>
                             </div>
                             <p
                                 style={{ animationDelay: '330ms' }}
-                                className="animate-text-flow text-base sm:text-lg text-slate-300 leading-relaxed max-w-4xl"
+                                className="animate-text-flow text-base sm:text-lg text-slate-600 dark:text-blue-100/80 leading-relaxed max-w-4xl"
                             >
                                 Traditional database migrations rely on brittle, one-off ETL scripts that silently drop
-                                precision, break implicit relationships, or expose sensitive PII. NEXUS solves this with
+                                precision, break implicit relationships, or expose sensitive PII. NEXUS Schema solves this with
                                 a four-component LangGraph agentic architecture that preserves semantic equivalence,
                                 enforces engine-specific guardrails, and verifies every migration mathematically.
                             </p>
@@ -485,7 +457,7 @@ export function NexusOverview() {
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('setup')}
-                                className="px-6 py-3 rounded-xl bg-gradient-to-r from-teal-400 via-emerald-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-[0_10px_28px_-8px_rgba(45,212,191,0.55)] transition cursor-pointer"
+                                className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-500 dark:from-sky-400 dark:via-cyan-400 dark:to-blue-400 hover:brightness-110 text-white dark:text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-[0_12px_30px_-8px_rgba(37,99,235,0.45)] dark:shadow-[0_12px_30px_-8px_rgba(56,189,248,0.55)] transition cursor-pointer"
                             >
                                 <Play className="w-4 h-4 fill-current" />
                                 Configure &amp; Start Migration
@@ -494,10 +466,10 @@ export function NexusOverview() {
                             <button
                                 type="button"
                                 onClick={() => scrollToSection('overview-flow')}
-                                className="px-6 py-3 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-sm inline-flex items-center gap-2 transition cursor-pointer"
+                                className="px-6 py-3 rounded-xl bg-white/85 hover:bg-white dark:bg-[#091433]/85 dark:hover:bg-[#11224d] border border-slate-300 dark:border-blue-400/25 text-slate-800 dark:text-blue-100 font-semibold text-sm inline-flex items-center gap-2 shadow-sm transition cursor-pointer"
                             >
                                 Explore Flow Blueprint
-                                <ArrowDown className="w-4 h-4 text-teal-400" />
+                                <ArrowDown className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                             </button>
                         </div>
                     </SpotlightCard>
@@ -511,18 +483,18 @@ export function NexusOverview() {
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="space-y-2">
                                 <ScrollFlowText delay={0}>
-                                    <span className="text-sm font-semibold uppercase tracking-wider text-sky-400 inline-flex items-center gap-2">
+                                    <span className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400 inline-flex items-center gap-2">
                                         <Layers className="w-4 h-4" />
                                         02 · Architecture Flow Blueprint
                                     </span>
                                 </ScrollFlowText>
                                 <ScrollFlowText delay={80}>
-                                    <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                                    <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                                         End-to-End Agentic Pipeline Flow
                                     </h3>
                                 </ScrollFlowText>
                                 <ScrollFlowText delay={150}>
-                                    <p className="text-base text-slate-300/85 max-w-3xl">
+                                    <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
                                         Follow how schemas flow from Canonical IR extraction through directional
                                         synthesis into guardrailed execution. Click any stage card to inspect its flow pop-up.
                                     </p>
@@ -537,7 +509,7 @@ export function NexusOverview() {
                                             direction === 'SQL_TO_NOSQL' ? 'NOSQL_TO_SQL' : 'SQL_TO_NOSQL'
                                         )
                                     }
-                                    className="px-4 py-2.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-slate-700/80 text-sm font-semibold text-teal-300 inline-flex items-center gap-2 transition cursor-pointer"
+                                    className="px-4 py-2.5 rounded-xl bg-white/90 hover:bg-white dark:bg-[#081230]/90 dark:hover:bg-[#10204d] border border-slate-200 dark:border-blue-400/25 text-sm font-semibold text-blue-700 dark:text-sky-300 inline-flex items-center gap-2 shadow-sm transition cursor-pointer"
                                     title="Toggle migration flow direction"
                                 >
                                     <ArrowRightLeft className="w-4 h-4" />
@@ -552,7 +524,7 @@ export function NexusOverview() {
                                     <ScrollRevealCard variant="pop" delay={idx * 120}>
                                         <SpotlightCard
                                             onClick={() => setModalData(stage.modal)}
-                                            className="p-6 bg-slate-950/65 group"
+                                            className="p-6 bg-white/80 dark:bg-[#081230]/75 group"
                                         >
                                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                                 <div className="space-y-2">
@@ -563,7 +535,7 @@ export function NexusOverview() {
                                                             >
                                                                 {stage.step}
                                                             </span>
-                                                            <span className="text-sm font-mono font-semibold text-teal-300">
+                                                            <span className="text-sm font-mono font-semibold text-blue-700 dark:text-sky-300">
                                                                 {stage.id === 'c3c4'
                                                                     ? direction === 'SQL_TO_NOSQL'
                                                                         ? 'Component 3 · Forward Synthesis'
@@ -574,19 +546,19 @@ export function NexusOverview() {
                                                     </ScrollFlowText>
 
                                                     <ScrollFlowText delay={idx * 80 + 100}>
-                                                        <h4 className="text-lg font-bold text-white group-hover:text-teal-200 transition-colors">
+                                                        <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
                                                             {stage.title}
                                                         </h4>
                                                     </ScrollFlowText>
 
                                                     <ScrollFlowText delay={idx * 80 + 160}>
-                                                        <p className="text-sm text-slate-300/85 leading-relaxed">
+                                                        <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                                             {stage.shortDesc}
                                                         </p>
                                                     </ScrollFlowText>
                                                 </div>
 
-                                                <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-300/85 group-hover:text-teal-300 shrink-0">
+                                                <span className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-sky-300/85 group-hover:text-blue-700 dark:group-hover:text-sky-300 shrink-0">
                                                     Inspect Pop-up
                                                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                                                 </span>
@@ -596,8 +568,8 @@ export function NexusOverview() {
 
                                     {idx < FLOW_STAGES.length - 1 && (
                                         <div className="flex items-center justify-center">
-                                            <div className="relative h-6 w-px bg-gradient-to-b from-teal-400/75 to-purple-400/75">
-                                                <span className="absolute -left-[2.5px] top-1.5 w-1.5 h-1.5 rounded-full bg-teal-300 animate-ping" />
+                                            <div className="relative h-6 w-px bg-gradient-to-b from-blue-500/65 to-sky-400/65 dark:from-sky-400/75 dark:to-indigo-400/75">
+                                                <span className="absolute -left-[2.5px] top-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-sky-300 animate-ping" />
                                             </div>
                                         </div>
                                     )}
@@ -613,17 +585,17 @@ export function NexusOverview() {
                 <div className="space-y-8">
                     <div className="space-y-2">
                         <ScrollFlowText delay={0}>
-                            <span className="text-sm font-semibold uppercase tracking-wider text-teal-400">
+                            <span className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
                                 03 · Core Services
                             </span>
                         </ScrollFlowText>
                         <ScrollFlowText delay={80}>
-                            <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                                 Bidirectional Multi-Paradigm Migration
                             </h3>
                         </ScrollFlowText>
                         <ScrollFlowText delay={150}>
-                            <p className="text-base text-slate-300/85 max-w-3xl">
+                            <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
                                 End-to-end migration across 3 SQL engines (PostgreSQL, MySQL, MS SQL Server)
                                 and 4 NoSQL paradigms (MongoDB, Redis, Neo4j, Apache Cassandra).
                             </p>
@@ -645,30 +617,30 @@ export function NexusOverview() {
                                     >
                                         <div className="space-y-4">
                                             <div className="flex items-center justify-between">
-                                                <div className="p-3 rounded-xl bg-teal-500/15 border border-teal-400/25 text-teal-300 group-hover:scale-110 transition-transform duration-300">
+                                                <div className="p-3 rounded-xl bg-blue-500/10 dark:bg-sky-500/15 border border-blue-500/25 dark:border-sky-400/30 text-blue-600 dark:text-sky-300 group-hover:scale-110 transition-transform duration-300">
                                                     <Icon className="w-6 h-6" />
                                                 </div>
-                                                <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-teal-300 group-hover:translate-x-1 transition-all" />
+                                                <ArrowRight className="w-4 h-4 text-slate-400 dark:text-blue-300/40 group-hover:text-blue-600 dark:group-hover:text-sky-300 group-hover:translate-x-1 transition-all" />
                                             </div>
 
                                             <ScrollFlowText delay={index * 70 + 60}>
-                                                <h4 className="text-lg font-bold text-white group-hover:text-teal-200 transition-colors">
+                                                <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
                                                     {service.title}
                                                 </h4>
                                             </ScrollFlowText>
 
                                             <ScrollFlowText delay={index * 70 + 130}>
-                                                <p className="text-sm text-slate-300/85 leading-relaxed">
+                                                <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                                     {service.detail}
                                                 </p>
                                             </ScrollFlowText>
                                         </div>
 
-                                        <div className="flex flex-wrap gap-2 pt-3 border-t border-white/[0.06]">
+                                        <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-blue-400/15">
                                             {service.engines.map((eng) => (
                                                 <span
                                                     key={eng}
-                                                    className="px-2.5 py-1 rounded-md bg-slate-950/80 border border-slate-800 text-xs font-mono text-slate-300"
+                                                    className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#07102a]/85 border border-slate-200 dark:border-blue-400/20 text-xs font-mono text-slate-700 dark:text-blue-100"
                                                 >
                                                     {eng}
                                                 </span>
@@ -687,17 +659,17 @@ export function NexusOverview() {
                 <div className="space-y-8">
                     <div className="space-y-2">
                         <ScrollFlowText delay={0}>
-                            <span className="text-sm font-semibold uppercase tracking-wider text-teal-400">
+                            <span className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
                                 04 · Advanced System Features
                             </span>
                         </ScrollFlowText>
                         <ScrollFlowText delay={80}>
-                            <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                            <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                                 Agentic Intelligence &amp; Verification
                             </h3>
                         </ScrollFlowText>
                         <ScrollFlowText delay={150}>
-                            <p className="text-base text-slate-300/85 max-w-3xl">
+                            <p className="text-base text-slate-600 dark:text-blue-100/80 max-w-3xl">
                                 Built-in semantic profiling, self-correction, and human-in-the-loop safety mechanisms.
                             </p>
                         </ScrollFlowText>
@@ -718,26 +690,26 @@ export function NexusOverview() {
                                     >
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <span className="px-3 py-1 rounded-full bg-slate-950 border border-teal-500/25 text-xs font-mono text-teal-300">
+                                                <span className="px-3 py-1 rounded-full bg-blue-50 dark:bg-[#07102a]/90 border border-blue-200 dark:border-sky-400/25 text-xs font-mono text-blue-700 dark:text-sky-300">
                                                     {feat.tag}
                                                 </span>
-                                                <Icon className="w-5 h-5 text-slate-400 group-hover:text-teal-300 transition-colors" />
+                                                <Icon className="w-5 h-5 text-slate-400 dark:text-blue-200/60 group-hover:text-blue-600 dark:group-hover:text-sky-300 transition-colors" />
                                             </div>
 
                                             <ScrollFlowText delay={(index % 3) * 60 + 60}>
-                                                <h4 className="text-base sm:text-lg font-bold text-white group-hover:text-teal-200 transition-colors">
+                                                <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-200 transition-colors">
                                                     {feat.title}
                                                 </h4>
                                             </ScrollFlowText>
 
                                             <ScrollFlowText delay={(index % 3) * 60 + 120}>
-                                                <p className="text-sm text-slate-300/85 leading-relaxed">
+                                                <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                                     {feat.detail}
                                                 </p>
                                             </ScrollFlowText>
                                         </div>
 
-                                        <div className="text-xs font-semibold text-teal-400/85 group-hover:text-teal-300 flex items-center gap-1.5 pt-1">
+                                        <div className="text-xs font-semibold text-blue-600 dark:text-sky-400/90 group-hover:text-blue-700 dark:group-hover:text-sky-300 flex items-center gap-1.5 pt-1">
                                             Inspect flow <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                                         </div>
                                     </SpotlightCard>
@@ -754,13 +726,13 @@ export function NexusOverview() {
                     <SpotlightCard className="p-8 sm:p-10 space-y-7">
                         <div className="space-y-2">
                             <ScrollFlowText delay={0}>
-                                <span className="text-sm font-semibold uppercase tracking-wider text-amber-400">
+                                <span className="text-sm font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
                                     05 · Governance &amp; Compliance
                                 </span>
                             </ScrollFlowText>
                             <ScrollFlowText delay={80}>
-                                <h3 className="text-3xl sm:text-4xl font-extrabold text-white flex items-center gap-3 tracking-tight">
-                                    <Lock className="w-6 h-6 text-amber-400" />
+                                <h3 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white flex items-center gap-3 tracking-tight">
+                                    <Lock className="w-6 h-6 text-amber-500 dark:text-amber-300" />
                                     Privacy, Security &amp; Governance Policies
                                 </h3>
                             </ScrollFlowText>
@@ -773,17 +745,17 @@ export function NexusOverview() {
                                     variant="pop"
                                     delay={index * 110}
                                 >
-                                    <SpotlightCard className="h-full p-6 space-y-3 bg-slate-950/65">
-                                        <span className="inline-block px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-400/25 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                                    <SpotlightCard className="h-full p-6 space-y-3 bg-white/80 dark:bg-[#081230]/75">
+                                        <span className="inline-block px-2.5 py-1 rounded-md bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                                             {policy.badge}
                                         </span>
                                         <ScrollFlowText delay={index * 70 + 60}>
-                                            <h4 className="text-base sm:text-lg font-bold text-slate-100">
+                                            <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                                                 {policy.title}
                                             </h4>
                                         </ScrollFlowText>
                                         <ScrollFlowText delay={index * 70 + 120}>
-                                            <p className="text-sm text-slate-300/85 leading-relaxed">
+                                            <p className="text-sm text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                                 {policy.detail}
                                             </p>
                                         </ScrollFlowText>
@@ -797,7 +769,7 @@ export function NexusOverview() {
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('setup')}
-                                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-teal-400 to-sky-400 hover:brightness-110 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-[0_10px_28px_-8px_rgba(45,212,191,0.5)] transition cursor-pointer"
+                                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-500 dark:from-sky-400 dark:via-cyan-400 dark:to-blue-400 hover:brightness-110 text-white dark:text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-[0_12px_30px_-8px_rgba(37,99,235,0.45)] dark:shadow-[0_12px_30px_-8px_rgba(56,189,248,0.5)] transition cursor-pointer"
                                 >
                                     Proceed to Migration Setup
                                     <ArrowRight className="w-4 h-4" />
@@ -822,13 +794,13 @@ export function NexusOverview() {
                             {modalData.flowSteps.map((step, idx) => (
                                 <div
                                     key={step.label}
-                                    className="relative rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-1.5"
+                                    className="relative rounded-xl bg-slate-50 dark:bg-[#07102a]/85 border border-slate-200 dark:border-blue-400/20 p-4 space-y-1.5"
                                 >
-                                    <div className="text-xs font-mono uppercase tracking-wider text-teal-400">
+                                    <div className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-sky-400">
                                         Step 0{idx + 1}
                                     </div>
-                                    <div className="text-sm font-bold text-white">{step.label}</div>
-                                    <p className="text-xs text-slate-300/85 leading-relaxed">
+                                    <div className="text-sm font-bold text-slate-900 dark:text-white">{step.label}</div>
+                                    <p className="text-xs text-slate-600 dark:text-blue-100/80 leading-relaxed">
                                         {step.detail}
                                     </p>
                                 </div>
@@ -836,27 +808,27 @@ export function NexusOverview() {
                         </div>
 
                         <div className="space-y-2.5">
-                            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-blue-200/70">
                                 Architecture Guarantees
                             </div>
                             <ul className="space-y-2">
                                 {modalData.highlights.map((item) => (
                                     <li
                                         key={item}
-                                        className="flex items-start gap-2.5 text-sm text-slate-200"
+                                        className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-blue-50"
                                     >
-                                        <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                                        <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0 mt-0.5" />
                                         <span>{item}</span>
                                     </li>
                                 ))}
                             </ul>
                         </div>
 
-                        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800/80">
+                        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-blue-400/15">
                             <button
                                 type="button"
                                 onClick={() => setModalData(null)}
-                                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm font-semibold text-slate-300 transition cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#091433] dark:hover:bg-[#11224d] border border-slate-300 dark:border-blue-400/25 text-sm font-semibold text-slate-700 dark:text-blue-100 transition cursor-pointer"
                             >
                                 Close
                             </button>
@@ -867,7 +839,7 @@ export function NexusOverview() {
                                     setModalData(null);
                                     setActiveTab(targetTab);
                                 }}
-                                className="px-5 py-2 rounded-xl bg-gradient-to-r from-teal-400 to-sky-400 hover:brightness-110 text-slate-950 text-sm font-bold inline-flex items-center gap-2 transition cursor-pointer"
+                                className="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-500 dark:from-sky-400 dark:via-cyan-400 dark:to-blue-400 hover:brightness-110 text-white dark:text-slate-950 text-sm font-bold inline-flex items-center gap-2 transition cursor-pointer"
                             >
                                 {modalData.ctaLabel}
                                 <ArrowRight className="w-4 h-4" />

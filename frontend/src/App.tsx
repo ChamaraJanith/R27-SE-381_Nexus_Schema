@@ -18,7 +18,7 @@ export default function App() {
   const activeTab = useNexusStore((s) => s.activeTab);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#f4f7fc] bg-[radial-gradient(ellipse_85%_55%_at_50%_0%,rgba(96,165,250,0.22),transparent)] dark:bg-[#060d1f] dark:bg-[radial-gradient(ellipse_85%_55%_at_50%_0%,rgba(30,64,175,0.2),transparent)] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-250">
       <TopHeader />
       <TabNav />
 

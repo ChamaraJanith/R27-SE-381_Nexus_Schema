@@ -25,9 +25,30 @@ import type { JobStreamHandle } from '../services/nexusApi';
 /** Top-level navigation tabs corresponding to each migration workflow stage. */
 export type ActiveTab = 'overview' | 'setup' | 'pipeline' | 'ir_graph' | 'c2_guardrails' | 'audit';
 
+/** Supported UI color themes persisted in localStorage. */
+export type ThemeMode = 'dark' | 'light';
+
+const THEME_STORAGE_KEY = 'nexus-theme';
+
+function applyThemeToDocument(theme: ThemeMode) {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+}
+
+function getInitialTheme(): ThemeMode {
+    if (typeof window === 'undefined') return 'dark';
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const initial: ThemeMode = saved === 'light' ? 'light' : 'dark';
+    applyThemeToDocument(initial);
+    return initial;
+}
+
 /** Shape of the global Zustand store including configuration, telemetry, and domain artifacts. */
 interface NexusState {
     activeTab: ActiveTab;
+    theme: ThemeMode;
     backendOnline: boolean;
     apiError: string | null;
 
@@ -57,6 +78,8 @@ interface NexusState {
 
     // Actions
     setActiveTab: (tab: ActiveTab) => void;
+    setTheme: (theme: ThemeMode) => void;
+    toggleTheme: () => void;
     setDirection: (dir: MigrationDirection) => void;
     setSqlEngine: (engine: SqlEngine) => void;
     setNoSqlEngine: (engine: NoSqlEngine) => void;
@@ -81,6 +104,7 @@ interface NexusState {
 /** Central Zustand store coordinating migration setup, live execution, and HITL actions. */
 export const useNexusStore = create<NexusState>((set, get) => ({
     activeTab: 'overview',
+    theme: getInitialTheme(),
     backendOnline: false,
     apiError: null,
 
@@ -106,6 +130,17 @@ export const useNexusStore = create<NexusState>((set, get) => ({
     auditReport: null,
 
     setActiveTab: (activeTab) => set({ activeTab }),
+    setTheme: (theme) => {
+        applyThemeToDocument(theme);
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+        }
+        set({ theme });
+    },
+    toggleTheme: () => {
+        const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
+        get().setTheme(next);
+    },
     setDirection: (direction) => set({ direction }),
     setSqlEngine: (sqlEngine) => set({ sqlEngine }),
     setNoSqlEngine: (noSqlEngine) => set({ noSqlEngine }),

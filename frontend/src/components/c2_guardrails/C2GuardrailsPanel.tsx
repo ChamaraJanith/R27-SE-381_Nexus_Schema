@@ -17,25 +17,25 @@ export function C2GuardrailsPanel() {
     return (
         <div className="space-y-6">
             {/* Type Consensus & Privacy Guardrails Table */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-                <div className="p-5 border-b border-slate-800">
-                    <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                        <ShieldCheck className="w-5 h-5 text-teal-400" />
+            <div className="bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl overflow-hidden shadow-sm dark:shadow-none">
+                <div className="p-5 border-b border-slate-200 dark:border-[#1b2f5c]">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                        <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-sky-400" />
                         Component 2: Engine-Aware Type Consensus &amp; Privacy Guardrails
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-0.5">
                         Enforces lossless precision/temporal rules, Cassandra UNSET omission, and NIST SP 800-38G FF1 masking.
                     </p>
                 </div>
 
                 {c2Rules.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-slate-500">
+                    <div className="p-8 text-center text-xs text-slate-500 dark:text-blue-200/60">
                         No Component 2 guardrail rules generated yet. Execute a migration job to view active type consensus &amp; PII policies.
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                            <thead className="bg-slate-950 text-slate-400 uppercase">
+                            <thead className="bg-slate-50 dark:bg-[#07102a] text-slate-600 dark:text-blue-200/70 uppercase">
                                 <tr>
                                     <th className="px-4 py-3">Entity.Column</th>
                                     <th className="px-4 py-3">Source Type</th>
@@ -45,21 +45,21 @@ export function C2GuardrailsPanel() {
                                     <th className="px-4 py-3">Conf.</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-800">
+                            <tbody className="divide-y divide-slate-200 dark:divide-[#1b2f5c]">
                                 {c2Rules.map((rule) => (
-                                    <tr key={rule.rule_id} className="hover:bg-slate-800/40">
-                                        <td className="px-4 py-3 font-mono text-teal-300">
+                                    <tr key={rule.rule_id} className="hover:bg-slate-50 dark:hover:bg-[#10204d]/50">
+                                        <td className="px-4 py-3 font-mono text-blue-700 dark:text-sky-300">
                                             {rule.entity}.{rule.column}
                                         </td>
-                                        <td className="px-4 py-3 text-slate-300">{rule.source_type}</td>
-                                        <td className="px-4 py-3 text-purple-300 font-medium">{rule.target_type}</td>
-                                        <td className="px-4 py-3 text-slate-300">{rule.guardrail_applied}</td>
+                                        <td className="px-4 py-3 text-slate-700 dark:text-blue-100/80">{rule.source_type}</td>
+                                        <td className="px-4 py-3 text-indigo-600 dark:text-indigo-300 font-medium">{rule.target_type}</td>
+                                        <td className="px-4 py-3 text-slate-700 dark:text-blue-100/80">{rule.guardrail_applied}</td>
                                         <td className="px-4 py-3">
-                                            <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300 font-mono">
+                                            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#07102a] border border-slate-200 dark:border-[#243d78] text-amber-700 dark:text-amber-300 font-mono">
                                                 {rule.pii_strategy}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 text-emerald-400 font-semibold">
+                                        <td className="px-4 py-3 text-emerald-600 dark:text-emerald-400 font-semibold">
                                             {(rule.confidence * 100).toFixed(0)}%
                                         </td>
                                     </tr>
@@ -71,23 +71,23 @@ export function C2GuardrailsPanel() {
             </div>
 
             {/* Explainable Quarantine Store (HITL) */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-                <div className="p-5 border-b border-slate-800">
-                    <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-400" />
+            <div className="bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl overflow-hidden shadow-sm dark:shadow-none">
+                <div className="p-5 border-b border-slate-200 dark:border-[#1b2f5c]">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                         Explainable Quarantine Store (Human-in-the-Loop Review)
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-0.5">
                         Persisted in PostgreSQL (nexus_metadata.quarantine_records). Approving or rejecting updates the database directly.
                     </p>
                 </div>
 
                 {quarantineRecords.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-slate-500">
+                    <div className="p-8 text-center text-xs text-slate-500 dark:text-blue-200/60">
                         Quarantine queue is empty. Any anomalous or low-confidence records will appear here for HITL review.
                     </div>
                 ) : (
-                    <div className="divide-y divide-slate-800">
+                    <div className="divide-y divide-slate-200 dark:divide-[#1b2f5c]">
                         {quarantineRecords.map((row) => {
                             // Disable action buttons while a PATCH request is active for this record.
                             const isBusy = Boolean(resolvingIds[row.quarantine_id]);
@@ -98,20 +98,20 @@ export function C2GuardrailsPanel() {
                                 >
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                                            <span className="font-mono font-bold text-amber-400">
+                                            <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
                                                 {row.quarantine_id}
                                             </span>
-                                            <span className="text-slate-500">•</span>
-                                            <span className="font-mono text-slate-200">{row.entity_path}</span>
-                                            <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/30">
+                                            <span className="text-slate-400 dark:text-blue-300/50">•</span>
+                                            <span className="font-mono text-slate-800 dark:text-blue-50">{row.entity_path}</span>
+                                            <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
                                                 Confidence: {(row.confidence_score * 100).toFixed(0)}%
                                             </span>
                                         </div>
-                                        <div className="font-mono text-xs bg-slate-950 px-3 py-1.5 rounded border border-slate-800 text-slate-300">
+                                        <div className="font-mono text-xs bg-slate-50 dark:bg-[#07102a] px-3 py-1.5 rounded border border-slate-200 dark:border-[#1b2f5c] text-slate-700 dark:text-blue-100">
                                             {row.raw_payload}
                                         </div>
-                                        <p className="text-xs text-slate-400">
-                                            <strong className="text-slate-300">AI Reasoning:</strong>{' '}
+                                        <p className="text-xs text-slate-600 dark:text-blue-200/75">
+                                            <strong className="text-slate-800 dark:text-blue-100">AI Reasoning:</strong>{' '}
                                             {row.conflict_reason}
                                         </p>
                                     </div>
