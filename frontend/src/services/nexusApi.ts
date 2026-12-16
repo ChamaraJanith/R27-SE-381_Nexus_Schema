@@ -49,6 +49,22 @@ export function extractApiError(err: unknown, fallback: string): string {
     return err instanceof Error ? err.message : fallback;
 }
 
+/**
+ * Splits structured backend errors formatted as `"<reason> | Error log: <raw>"`
+ * so the UI can display the plain-English summary before the technical log.
+ */
+export function splitErrorDetail(message: string): { reason: string; rawLog: string | null } {
+    const marker = ' | Error log: ';
+    const idx = message.indexOf(marker);
+    if (idx === -1) {
+        return { reason: message, rawLog: null };
+    }
+    return {
+        reason: message.slice(0, idx),
+        rawLog: message.slice(idx + marker.length) || null,
+    };
+}
+
 /** Request payload sent to initiate a new bidirectional migration job. */
 export interface StartMigrationRequest {
     direction: MigrationDirection;
