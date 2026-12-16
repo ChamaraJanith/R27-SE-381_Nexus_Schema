@@ -1,8 +1,9 @@
 /**
- * Single-stage NEXUS Schema Overview with 100% smooth page-wise transitions:
- * - Displays strictly ONE section/card per viewport stage so neighboring cards never peek into view.
- * - Each scroll wheel, touch swipe, key press, or gearwheel click transitions smoothly to the
- *   next/previous stage, materializing its cards and letters cleanly out of nowhere.
+ * Full-screen Glassmorphism NEXUS Schema Overview with 100% continuous smooth scrolling:
+ * - Zero scrollbars anywhere (both browser default and inner stage scrollbars removed).
+ * - Continuous 60fps spring-damped scroll interpolation (`requestAnimationFrame`) without rigid page snapping,
+ *   while displaying strictly ONE active section at a time so neighboring parts never peek into view.
+ * - 3D floating database icons (`FloatingDatabaseLogos`) drifting visibly above the glass backdrop.
  * - Synchronized with the right-side machined half-gearwheel (`MechanicalDialNav`).
  */
 
@@ -37,8 +38,6 @@ const SECTIONS = [
     { id: 'overview-features', label: 'Features' },
     { id: 'overview-policies', label: 'Policies' },
 ] as const;
-
-type SectionId = (typeof SECTIONS)[number]['id'];
 
 interface FlowModalData {
     badge: string;
@@ -292,81 +291,72 @@ const GOVERNANCE_POLICIES = [
     },
 ];
 
-/** Renders the single-stage NEXUS Schema Overview with smooth wheel/key stepping and appear animations. */
+const MAX_SCROLL_POS = SECTIONS.length - 1;
+
+/** Renders the full-screen Glassmorphism Overview with 100% smooth scroll-linked transitions. */
 export function NexusOverview() {
-    const [activeSection, setActiveSection] = useState<SectionId>(SECTIONS[0].id);
+    const [scrollPos, setScrollPos] = useState(0);
     const [modalData, setModalData] = useState<FlowModalData | null>(null);
+
     const stageRef = useRef<HTMLDivElement | null>(null);
-    const lockedUntilRef = useRef(0);
-    const wheelAccumRef = useRef(0);
-    const touchStartYRef = useRef<number | null>(null);
+    const targetPosRef = useRef(0);
+    const currentPosRef = useRef(0);
+    const rafIdRef = useRef<number | null>(null);
+    const touchLastYRef = useRef<number | null>(null);
 
     const backendOnline = useNexusStore((s) => s.backendOnline);
     const direction = useNexusStore((s) => s.direction);
     const setDirection = useNexusStore((s) => s.setDirection);
     const setActiveTab = useNexusStore((s) => s.setActiveTab);
 
-    const activeIndex = Math.max(
-        SECTIONS.findIndex((s) => s.id === activeSection),
-        0
-    );
+    const startLerpLoop = useCallback(() => {
+        if (rafIdRef.current !== null) return;
 
-    const selectSection = useCallback((id: string) => {
-        const valid = SECTIONS.find((s) => s.id === id);
-        if (!valid) return;
-        setActiveSection(valid.id);
-        if (stageRef.current) {
-            stageRef.current.scrollTop = 0;
-        }
+        const tick = () => {
+            const diff = targetPosRef.current - currentPosRef.current;
+            if (Math.abs(diff) < 0.0008) {
+                currentPosRef.current = targetPosRef.current;
+                setScrollPos(currentPosRef.current);
+                rafIdRef.current = null;
+                return;
+            }
+            // Smooth 60fps inertia damping without page-wise snapping.
+            currentPosRef.current += diff * 0.14;
+            setScrollPos(currentPosRef.current);
+            rafIdRef.current = window.requestAnimationFrame(tick);
+        };
+
+        rafIdRef.current = window.requestAnimationFrame(tick);
     }, []);
 
-    const stepSection = useCallback(
-        (delta: -1 | 1) => {
-            const nextIdx = Math.min(Math.max(activeIndex + delta, 0), SECTIONS.length - 1);
-            if (nextIdx === activeIndex) return false;
-            lockedUntilRef.current = Date.now() + 560;
-            wheelAccumRef.current = 0;
-            setActiveSection(SECTIONS[nextIdx].id);
+    const scrollToTarget = useCallback(
+        (nextPos: number) => {
+            const clamped = Math.min(Math.max(nextPos, 0), MAX_SCROLL_POS);
+            targetPosRef.current = clamped;
+            startLerpLoop();
+        },
+        [startLerpLoop]
+    );
+
+    const selectSection = useCallback(
+        (id: string) => {
+            const idx = SECTIONS.findIndex((s) => s.id === id);
+            if (idx === -1) return;
+            scrollToTarget(idx);
             if (stageRef.current) {
                 stageRef.current.scrollTop = 0;
             }
-            return true;
         },
-        [activeIndex]
+        [scrollToTarget]
     );
 
-    // Smooth single-stage wheel, touch, and keyboard navigation with accumulated trackpad delta support.
+    // Smooth continuous wheel, touch-move, and keyboard scroll driver.
     useEffect(() => {
         const handleWheel = (e: WheelEvent) => {
-            if (modalData || Math.abs(e.deltaY) < 2) return;
-
-            const stageEl = stageRef.current;
-            if (stageEl && stageEl.scrollHeight > stageEl.clientHeight + 8) {
-                const atTop = stageEl.scrollTop <= 2;
-                const atBottom = stageEl.scrollTop + stageEl.clientHeight >= stageEl.scrollHeight - 2;
-                if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) {
-                    return;
-                }
-            }
-
+            if (modalData || Math.abs(e.deltaY) < 0.5) return;
             e.preventDefault();
-            const now = Date.now();
-            if (now < lockedUntilRef.current) {
-                wheelAccumRef.current = 0;
-                return;
-            }
-
-            // Reset accumulator if direction flips mid-gesture.
-            if (wheelAccumRef.current * e.deltaY < 0) {
-                wheelAccumRef.current = 0;
-            }
-            wheelAccumRef.current += e.deltaY;
-
-            if (Math.abs(wheelAccumRef.current) >= 36) {
-                const delta = wheelAccumRef.current > 0 ? 1 : -1;
-                wheelAccumRef.current = 0;
-                stepSection(delta);
-            }
+            // Scale wheel delta gently for silky continuous traversal across sections.
+            scrollToTarget(targetPosRef.current + e.deltaY * 0.0024);
         };
 
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -376,38 +366,59 @@ export function NexusOverview() {
 
             if (e.key === 'ArrowDown' || e.key === 'PageDown') {
                 e.preventDefault();
-                if (Date.now() >= lockedUntilRef.current) stepSection(1);
+                scrollToTarget(Math.round(targetPosRef.current) + 1);
             } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
                 e.preventDefault();
-                if (Date.now() >= lockedUntilRef.current) stepSection(-1);
+                scrollToTarget(Math.round(targetPosRef.current) - 1);
             }
         };
 
         const handleTouchStart = (e: TouchEvent) => {
-            touchStartYRef.current = e.touches[0]?.clientY ?? null;
+            touchLastYRef.current = e.touches[0]?.clientY ?? null;
         };
 
-        const handleTouchEnd = (e: TouchEvent) => {
-            if (modalData || touchStartYRef.current === null) return;
-            const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-            const diff = touchStartYRef.current - endY;
-            touchStartYRef.current = null;
-            if (Math.abs(diff) >= 48 && Date.now() >= lockedUntilRef.current) {
-                stepSection(diff > 0 ? 1 : -1);
+        const handleTouchMove = (e: TouchEvent) => {
+            if (modalData || touchLastYRef.current === null) return;
+            const currentY = e.touches[0]?.clientY ?? touchLastYRef.current;
+            const deltaY = touchLastYRef.current - currentY;
+            touchLastYRef.current = currentY;
+            if (Math.abs(deltaY) > 0.5) {
+                e.preventDefault();
+                scrollToTarget(targetPosRef.current + deltaY * 0.0045);
             }
+        };
+
+        const handleTouchEnd = () => {
+            touchLastYRef.current = null;
         };
 
         window.addEventListener('wheel', handleWheel, { passive: false });
         window.addEventListener('keydown', handleKeyDown);
         window.addEventListener('touchstart', handleTouchStart, { passive: true });
+        window.addEventListener('touchmove', handleTouchMove, { passive: false });
         window.addEventListener('touchend', handleTouchEnd, { passive: true });
         return () => {
             window.removeEventListener('wheel', handleWheel);
             window.removeEventListener('keydown', handleKeyDown);
             window.removeEventListener('touchstart', handleTouchStart);
+            window.removeEventListener('touchmove', handleTouchMove);
             window.removeEventListener('touchend', handleTouchEnd);
+            if (rafIdRef.current !== null) {
+                window.cancelAnimationFrame(rafIdRef.current);
+                rafIdRef.current = null;
+            }
         };
-    }, [modalData, stepSection]);
+    }, [modalData, scrollToTarget]);
+
+    // Determine the single visible section & continuous scroll-driven transform/opacity.
+    const activeIndex = Math.min(Math.max(Math.round(scrollPos), 0), MAX_SCROLL_POS);
+    const activeSection = SECTIONS[activeIndex].id;
+    const offset = scrollPos - activeIndex; // [-0.5 .. +0.5]
+    const absOffset = Math.abs(offset);
+    const stageOpacity = Math.max(0, 1 - Math.pow(absOffset * 2, 1.55));
+    const stageTranslateY = -offset * 52;
+    const stageScale = 1 - absOffset * 0.07;
+    const stageBlur = absOffset * 9;
 
     const openFeatureModal = (feat: (typeof ADVANCED_FEATURES)[number]) => {
         setModalData({
@@ -426,34 +437,40 @@ export function NexusOverview() {
     };
 
     return (
-        <div className="relative flex-1 w-full min-h-[calc(100vh-124px)] flex flex-col justify-center overflow-hidden">
-            {/* Ambient Logo-Only Floating 7 Databases Behind the Full-Screen Glass */}
-            <FloatingDatabaseLogos />
-
+        <div className="relative flex-1 w-full h-[calc(100vh-118px)] flex flex-col justify-center overflow-hidden">
             {/* Full-Screen Edge-to-Edge Frosted Glassmorphism Layer */}
-            <div className="relative z-10 flex-1 w-full nexus-fullscreen-glass nexus-grid-bg flex flex-col justify-center">
-                {/* Machined Half-Gearwheel Navigator */}
+            <div className="relative z-10 flex-1 w-full h-full nexus-fullscreen-glass nexus-grid-bg flex flex-col justify-center overflow-hidden">
+                {/* 3D Floating Database Objects (Sharp & Clearly Visible Above the Glass Backdrop) */}
+                <FloatingDatabaseLogos />
+
+                {/* Machined Half-Gearwheel Navigator Driven by Continuous Scroll Position */}
                 <MechanicalDialNav
                     sections={SECTIONS}
                     activeSection={activeSection}
+                    scrollPos={scrollPos}
                     onSelectSection={selectSection}
                 />
 
-                {/* Single-Page Active Viewport Stage (Fits Full Screen Without Boxed Outer Card) */}
+                {/* Smooth Scroll-Driven Single-Stage Viewport (Zero Scrollbars) */}
                 <div
                     ref={stageRef}
-                    className="w-full max-w-7xl mx-auto max-h-[calc(100vh-132px)] overflow-y-auto px-6 sm:px-10 xl:pr-56 py-6"
+                    style={{
+                        opacity: stageOpacity,
+                        transform: `translate3d(0, ${stageTranslateY}px, 0) scale(${stageScale})`,
+                        filter: stageBlur > 0.2 ? `blur(${stageBlur.toFixed(1)}px)` : 'none',
+                    }}
+                    className="relative z-20 w-full max-w-7xl mx-auto max-h-full overflow-y-auto no-scrollbar px-6 sm:px-10 xl:pr-56 py-5 will-change-transform"
                 >
                     {/* Page 1: Purpose & Vision */}
                     {activeSection === 'overview-purpose' && (
-                        <section key="overview-purpose" className="space-y-8">
+                        <section key="overview-purpose" className="space-y-7">
                             <div className="animate-stage-appear">
                                 <DatabaseFlowBar />
                             </div>
 
                             <div
                                 style={{ animationDelay: '70ms' }}
-                                className="animate-stage-appear space-y-6 py-2"
+                                className="animate-stage-appear space-y-6 py-1"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <span
@@ -485,7 +502,7 @@ export function NexusOverview() {
                                         style={{ animationDelay: '210ms' }}
                                         className="animate-text-flow"
                                     >
-                                        <h2 className="animate-gradient-text text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight leading-[1.13] dark:drop-shadow-[0_0_24px_rgba(56,189,248,0.22)]">
+                                        <h2 className="animate-gradient-text text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight leading-[1.13] dark:drop-shadow-[0_0_24px_rgba(56,189,248,0.22)]">
                                             NEXUS Schema: Agentic Bi-Directional SQL ↔ NoSQL Migration &amp; Semantic Preservation Engine
                                         </h2>
                                     </div>
@@ -502,7 +519,7 @@ export function NexusOverview() {
 
                                 <div
                                     style={{ animationDelay: '360ms' }}
-                                    className="animate-text-flow flex flex-wrap items-center gap-3.5 pt-2"
+                                    className="animate-text-flow flex flex-wrap items-center gap-3.5 pt-1"
                                 >
                                     <button
                                         type="button"
@@ -528,7 +545,7 @@ export function NexusOverview() {
 
                     {/* Page 2: Architecture Flow Blueprint */}
                     {activeSection === 'overview-flow' && (
-                        <section key="overview-flow" className="space-y-6">
+                        <section key="overview-flow" className="space-y-5">
                             <div className="animate-stage-appear flex flex-wrap items-start justify-between gap-4">
                                 <div className="space-y-1.5">
                                     <span
@@ -569,16 +586,16 @@ export function NexusOverview() {
                                 </button>
                             </div>
 
-                            <div className="space-y-3">
+                            <div className="space-y-2.5">
                                 {FLOW_STAGES.map((stage, idx) => (
-                                    <div key={stage.id} className="space-y-3">
+                                    <div key={stage.id} className="space-y-2.5">
                                         <div
                                             style={{ animationDelay: `${160 + idx * 100}ms` }}
                                             className="animate-flow-pop"
                                         >
                                             <SpotlightCard
                                                 onClick={() => setModalData(stage.modal)}
-                                                className="p-5 sm:p-6 bg-white/75 dark:bg-[#081230]/70 group"
+                                                className="p-4 sm:p-5 bg-white/75 dark:bg-[#081230]/70 group"
                                             >
                                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                                     <div className="space-y-1">

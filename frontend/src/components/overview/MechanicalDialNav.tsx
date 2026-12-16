@@ -96,10 +96,12 @@ function buildCrescentArcPath(
 export function MechanicalDialNav({
     sections,
     activeSection,
+    scrollPos,
     onSelectSection,
 }: {
     sections: readonly DialSectionItem[];
     activeSection: string;
+    scrollPos?: number;
     onSelectSection: (id: string) => void;
 }) {
     const theme = useNexusStore((s) => s.theme);
@@ -131,8 +133,8 @@ export function MechanicalDialNav({
         0
     );
     const activeItem = sections[activeIndex] ?? sections[0];
-    // Rotate 54deg clockwise per page so active cog sits at 9 o'clock, before at +54deg, after at -54deg.
-    const wheelRotation = activeIndex * DIAL_STEP_DEG;
+    // Rotate continuously with scrollPos so the gearwheel glides smoothly instead of snapping abruptly.
+    const wheelRotation = (scrollPos ?? activeIndex) * DIAL_STEP_DEG;
 
     const stepPage = (delta: -1 | 1) => {
         const nextIdx = Math.min(Math.max(activeIndex + delta, 0), sections.length - 1);
@@ -187,9 +189,7 @@ export function MechanicalDialNav({
                         style={{
                             transform: `rotate(${wheelRotation}deg)`,
                             transformOrigin: `${CX}px ${CY}px`,
-                            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                         }}
-                        className="transition-transform duration-500"
                     >
                         {/* 6 Sturdy Radial Spokes */}
                         {Array.from({ length: SPOKE_COUNT }).map((_, i) => {
@@ -311,9 +311,8 @@ export function MechanicalDialNav({
                     style={{
                         transform: `rotate(${wheelRotation}deg)`,
                         transformOrigin: `${CX}px ${CY}px`,
-                        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
-                    className="absolute inset-0 pointer-events-none transition-transform duration-500"
+                    className="absolute inset-0 pointer-events-none"
                 >
                     {sections.map((sec, idx) => {
                         const angleDeg = -idx * DIAL_STEP_DEG;
