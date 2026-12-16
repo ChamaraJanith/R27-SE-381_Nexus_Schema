@@ -323,6 +323,14 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
                             )}
                         </div>
 
+                        {vmPower && !vmPower.configured && (
+                            <p className="mt-2.5 text-[11px] text-amber-300">
+                                Set <code className="font-mono">AZURE_SUBSCRIPTION_ID</code> and{' '}
+                                <code className="font-mono">AZURE_RESOURCE_GROUP</code> in{' '}
+                                <code className="font-mono">backend/.env</code> to enable Azure VM control.
+                            </p>
+                        )}
+
                         {deviceCode && !vmPower?.authenticated && (
                             <div className="mt-3 rounded-lg border border-cyan-500/30 bg-cyan-950/30 p-3 text-xs text-slate-200 space-y-2">
                                 <p className="text-[11px] text-slate-300">
