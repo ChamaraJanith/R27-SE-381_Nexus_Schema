@@ -2,6 +2,8 @@
 .env
 backend/.env
 *.env.local
+.azure_token_cache.json
+backend/.azure_token_cache.json
 
 # Python virtual environments & caches
 .venv/

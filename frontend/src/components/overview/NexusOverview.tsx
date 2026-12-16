@@ -348,6 +348,8 @@ export function NexusOverview() {
     const [modalData, setModalData] = useState<FlowModalData | null>(null);
 
     const backendOnline = useNexusStore((s) => s.backendOnline);
+    const apiServerRunning = useNexusStore((s) => s.apiServerRunning);
+    const vmPowerState = useNexusStore((s) => s.vmPowerState);
     const direction = useNexusStore((s) => s.direction);
     const setDirection = useNexusStore((s) => s.setDirection);
     const setActiveTab = useNexusStore((s) => s.setActiveTab);
@@ -392,8 +394,86 @@ export function NexusOverview() {
                 onSelectSection={scrollToSection}
             />
 
-            {/* Page 1: Flowing 7-Database Bar Above + Full-Width Purpose & Vision Hero Spotlight Card */}
-            <TrackedSection id="overview-purpose" onVisible={setActiveSection} className="py-5 gap-6">
+            {/* Page 1: Startup Formula Bar + Flowing 7-Database Bar + Full-Width Purpose & Vision Hero */}
+            <TrackedSection id="overview-purpose" onVisible={setActiveSection} className="py-5 gap-5">
+                {(() => {
+                    const vmIsOn =
+                        vmPowerState === 'running' ||
+                        (vmPowerState === 'unknown' && backendOnline);
+                    const vmTransitioning =
+                        vmPowerState === 'starting' || vmPowerState === 'deallocating';
+                    const pgIsOn = backendOnline && vmIsOn;
+                    const systemReady = apiServerRunning && pgIsOn && vmIsOn;
+
+                    return (
+                        <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-center sm:justify-between gap-3 text-xs">
+                            <span className="font-semibold uppercase tracking-wider text-teal-400">
+                                Startup Formula
+                            </span>
+                            <div className="flex flex-wrap items-center justify-center gap-2 font-medium">
+                                <span
+                                    className={`px-3 py-1.5 rounded-lg border ${
+                                        vmIsOn
+                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                                            : vmTransitioning
+                                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                                                : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                                    }`}
+                                >
+                                    1. Azure VM{' '}
+                                    <span
+                                        className={
+                                            vmIsOn
+                                                ? 'text-emerald-300'
+                                                : vmTransitioning
+                                                    ? 'text-amber-300'
+                                                    : 'text-rose-300'
+                                        }
+                                    >
+                                        ({vmIsOn ? 'ON' : vmTransitioning ? vmPowerState : 'OFF'})
+                                    </span>
+                                </span>
+                                <span className="text-slate-500 font-bold">+</span>
+                                <span
+                                    className={`px-3 py-1.5 rounded-lg border ${
+                                        apiServerRunning
+                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                                            : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                                    }`}
+                                >
+                                    2. Start Backend{' '}
+                                    <span className={apiServerRunning ? 'text-emerald-300' : 'text-rose-300'}>
+                                        ({apiServerRunning ? 'ON' : 'OFF'})
+                                    </span>
+                                </span>
+                                <span className="text-slate-500 font-bold">+</span>
+                                <span
+                                    className={`px-3 py-1.5 rounded-lg border ${
+                                        pgIsOn
+                                            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                                            : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                                    }`}
+                                >
+                                    3. PostgreSQL 16{' '}
+                                    <span className={pgIsOn ? 'text-emerald-300' : 'text-rose-300'}>
+                                        ({pgIsOn ? 'ON' : 'OFF'})
+                                    </span>
+                                </span>
+                                <span className="text-slate-500 font-bold">=</span>
+                                <span
+                                    className={`px-3.5 py-1.5 rounded-lg border font-semibold ${
+                                        systemReady
+                                            ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-[0_0_16px_rgba(16,185,129,0.2)]'
+                                            : 'border-rose-500/50 bg-rose-500/20 text-rose-200'
+                                    }`}
+                                >
+                                    {systemReady ? 'Application Ready' : 'System Not Ready'}
+                                </span>
+                            </div>
+                        </div>
+                    );
+                })()}
+
                 <DatabaseFlowBar />
 
                 <div
@@ -419,14 +499,27 @@ export function NexusOverview() {
                                     backendOnline
                                         ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                                         : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                                        : apiServerRunning
+                                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                                            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                                 }`}
                             >
                                 <span
                                     className={`w-2 h-2 rounded-full ${
                                         backendOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'
+                                        backendOnline
+                                            ? 'bg-emerald-400'
+                                            : apiServerRunning
+                                                ? 'bg-amber-400'
+                                                : 'bg-rose-400'
                                     }`}
                                 />
-                                {backendOnline ? 'FastAPI Backend Online' : 'Backend Offline'}
+                                {backendOnline
+                                    ? 'FastAPI Backend Online'
+                                    : apiServerRunning
+                                        ? 'API Up · DB Offline'
+                                        : 'Backend Offline'}
                             </span>
                         </div>
 

@@ -5,6 +5,7 @@
  */
 
 import { create } from 'zustand';
+import axios from 'axios';
 import type {
     MigrationDirection,
     SqlEngine,
@@ -19,7 +20,7 @@ import type {
     IrEntityNode,
     IrRelationshipEdge,
 } from '../types/nexus';
-import { nexusApi, extractApiError } from '../services/nexusApi';
+import { nexusApi, apiClient, extractApiError } from '../services/nexusApi';
 import type { JobStreamHandle } from '../services/nexusApi';
 
 /** Top-level navigation tabs corresponding to each migration workflow stage. */
@@ -50,6 +51,8 @@ interface NexusState {
     activeTab: ActiveTab;
     theme: ThemeMode;
     backendOnline: boolean;
+    apiServerRunning: boolean;
+    vmPowerState: string;
     apiError: string | null;
 
     // Job Configuration Inputs
@@ -88,6 +91,7 @@ interface NexusState {
     setTargetEndpoint: (val: string) => void;
     setPrivacyMode: (mode: PrivacyMode) => void;
     setApiError: (msg: string | null) => void;
+    setVmPowerState: (state: string) => void;
     clearError: () => void;
     disconnectStream: () => void;
 
@@ -106,6 +110,8 @@ export const useNexusStore = create<NexusState>((set, get) => ({
     activeTab: 'overview',
     theme: getInitialTheme(),
     backendOnline: false,
+    apiServerRunning: false,
+    vmPowerState: 'unknown',
     apiError: null,
 
     direction: 'SQL_TO_NOSQL',
@@ -149,6 +155,7 @@ export const useNexusStore = create<NexusState>((set, get) => ({
     setTargetEndpoint: (targetEndpoint) => set({ targetEndpoint }),
     setPrivacyMode: (privacyMode) => set({ privacyMode }),
     setApiError: (apiError) => set({ apiError }),
+    setVmPowerState: (vmPowerState) => set({ vmPowerState }),
     clearError: () => set({ apiError: null }),
 
     /** Cleanly tears down any active WebSocket telemetry stream and clears its handle. */
@@ -160,19 +167,37 @@ export const useNexusStore = create<NexusState>((set, get) => ({
         set({ streamHandle: null });
     },
 
-    /** Checks FastAPI backend & metadata DB availability and updates connection status. */
+    /** Checks FastAPI backend, metadata DB, and Azure VM power state. */
     pingBackend: async () => {
+        let serverResponded: boolean;
         try {
             await nexusApi.checkHealth();
-            set({ backendOnline: true, apiError: null });
+            serverResponded = true;
+            set({ backendOnline: true, apiServerRunning: true, apiError: null });
         } catch (err) {
+            // An HTTP 503 response means FastAPI itself IS running, even though nexus_postgres is offline.
+            serverResponded = axios.isAxiosError(err) && Boolean(err.response);
             set({
                 backendOnline: false,
+                apiServerRunning: serverResponded,
                 apiError: extractApiError(
                     err,
                     "FastAPI backend (localhost:8000) is offline. Click 'Start Backend' in the header or run uvicorn in backend/."
                 ),
             });
+        }
+
+        if (serverResponded) {
+            try {
+                const { data } = await apiClient.get<{ authenticated: boolean; power_state: string }>(
+                    '/infra/vm/status'
+                );
+                set({ vmPowerState: data.authenticated ? data.power_state : 'unknown' });
+            } catch {
+                // Non-fatal: VM status probe may fail if Azure session is unauthenticated.
+            }
+        } else {
+            set({ vmPowerState: 'unknown' });
         }
     },
 

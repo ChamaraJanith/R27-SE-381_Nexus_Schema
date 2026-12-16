@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     azure_vm_host: str = "100.89.18.35"
     azure_vm_user: str = "azureuser"
     azure_vm_password: str = ""
+    azure_subscription_id: str = ""
+    azure_resource_group: str = ""
+    azure_vm_name: str = "nexus-db-server"
 
     model_config = SettingsConfigDict(
         env_file=".env",

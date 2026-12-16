@@ -48,10 +48,10 @@ def _format_db_error_detail(exc: Exception) -> str:
             "Metadata database (nexus_postgres) is currently stopped on the Azure VM. "
             "Open 'VM Engines (7)' and turn ON PostgreSQL 16."
         )
-    elif "timed out" in lower or "10060" in lower:
+    elif "timeout" in lower or "timed out" in lower or "10060" in lower:
         reason = (
             "Azure VM (100.89.18.35) is unreachable. "
-            "Start the Azure VM and ensure Tailscale VPN is connected."
+            "Open 'Azure VM' in the header to start the VM and ensure Tailscale VPN is connected."
         )
     else:
         reason = "Cannot connect to the metadata database (nexus_postgres)."
