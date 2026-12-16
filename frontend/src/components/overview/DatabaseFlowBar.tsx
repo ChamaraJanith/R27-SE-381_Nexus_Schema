@@ -177,14 +177,14 @@ export function DatabaseFlowBar() {
 }
 
 /**
- * Renders 3D floating logo objects of the 7 databases drifting smoothly across the Overview
- * with layered extruded depth, specular highlights, and 3D shadows so they stand out crisply.
+ * Renders 3D floating logo objects of the 7 databases drifting smoothly across the full page
+ * with layered extruded depth, specular highlights, and soft edge fade so they never clip harshly.
  */
 export function FloatingDatabaseLogos() {
     return (
         <div
             aria-hidden="true"
-            className="pointer-events-none fixed top-28 inset-x-0 bottom-0 z-[12] overflow-hidden"
+            className="pointer-events-none fixed inset-0 z-[2] overflow-hidden"
             style={{ perspective: '1000px' }}
         >
             {DATABASE_ENGINES.map((db) => (

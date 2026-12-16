@@ -1,14 +1,15 @@
 /**
- * Machined half-gearwheel (cogwheel) page-wise navigator anchored flush on the right edge.
+ * Machined half-gearwheel (cogwheel) navigator anchored flush on the right edge.
  * - Shows the current page cog number brightly at 9 o'clock, plus the previous and next
  *   page numbers at +/-54 degrees (3 cogs away) at 60% transparency (opacity-40).
- * - Renders the active page name curved along the inner crescent channel between the
- *   rim and central hub via SVG <textPath>, updating as the wheel rotates.
+ * - Renders the active section title curved along the inner crescent channel between
+ *   the rim and central hub via SVG <textPath>, updating as the wheel rotates.
  */
 
 import { useMemo } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
+import { useScrollProgress } from '../../hooks/useScrollProgress';
 
 export interface DialSectionItem {
     id: string;
@@ -104,6 +105,7 @@ export function MechanicalDialNav({
     scrollPos?: number;
     onSelectSection: (id: string) => void;
 }) {
+    const { progress } = useScrollProgress();
     const theme = useNexusStore((s) => s.theme);
     const isDark = theme === 'dark';
 
@@ -121,7 +123,6 @@ export function MechanicalDialNav({
         return {
             rimRingPath: `${gearOuter} ${rimHole}`,
             hubRingPath: `${hubOuter} ${hubHole}`,
-            // Trace top (234deg) counterclockwise down to bottom (126deg) so words read top-to-bottom facing inward.
             crescentBackdropPath: buildCrescentArcPath(CX, CY, R_CRESCENT, 234, 126, 0),
             crescentOuterEdgePath: buildCrescentArcPath(CX, CY, R_CRESCENT + 14, 234, 126, 0),
             crescentInnerEdgePath: buildCrescentArcPath(CX, CY, R_CRESCENT - 14, 234, 126, 0),
@@ -133,8 +134,8 @@ export function MechanicalDialNav({
         0
     );
     const activeItem = sections[activeIndex] ?? sections[0];
-    // Rotate continuously with scrollPos so the gearwheel glides smoothly instead of snapping abruptly.
-    const wheelRotation = (scrollPos ?? activeIndex) * DIAL_STEP_DEG;
+    const continuousIndex = scrollPos ?? progress * Math.max(sections.length - 1, 1);
+    const wheelRotation = continuousIndex * DIAL_STEP_DEG;
 
     const stepPage = (delta: -1 | 1) => {
         const nextIdx = Math.min(Math.max(activeIndex + delta, 0), sections.length - 1);

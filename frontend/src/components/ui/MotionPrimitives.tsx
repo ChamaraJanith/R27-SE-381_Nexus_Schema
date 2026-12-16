@@ -10,14 +10,14 @@ import { X } from 'lucide-react';
 export type RevealVariant = 'pop' | 'slide-up' | 'slide-left' | 'slide-right' | 'zoom';
 
 const HIDDEN_TRANSFORMS: Record<RevealVariant, string> = {
-    pop: 'opacity-0 translate-y-10 scale-[0.91] blur-[4px]',
-    'slide-up': 'opacity-0 translate-y-10 scale-[0.97]',
-    'slide-left': 'opacity-0 -translate-x-10 scale-[0.95]',
-    'slide-right': 'opacity-0 translate-x-10 scale-[0.95]',
-    zoom: 'opacity-0 scale-[0.86] blur-[4px]',
+    pop: 'opacity-0 translate-y-8 scale-[0.94]',
+    'slide-up': 'opacity-0 translate-y-8 scale-[0.97]',
+    'slide-left': 'opacity-0 -translate-x-8 scale-[0.96]',
+    'slide-right': 'opacity-0 translate-x-8 scale-[0.96]',
+    zoom: 'opacity-0 scale-[0.91]',
 };
 
-const VISIBLE_TRANSFORM = 'opacity-100 translate-y-0 translate-x-0 scale-100 blur-0';
+const VISIBLE_TRANSFORM = 'opacity-100 translate-y-0 translate-x-0 scale-100';
 
 /**
  * Scroll-reactive container that pops cards into view with spring physics as the user scrolls.
@@ -51,7 +51,7 @@ export function ScrollRevealCard({
                     setVisible(false);
                 }
             },
-            { threshold: 0.14, rootMargin: '0px 0px -24px 0px' }
+            { threshold: 0.08, rootMargin: '0px 0px -16px 0px' }
         );
 
         observer.observe(el);
@@ -119,8 +119,8 @@ export function ScrollFlowText({
                 }}
                 className={`transition-all duration-700 will-change-transform ${
                     visible
-                        ? 'opacity-100 translate-y-0 blur-0'
-                        : 'opacity-0 translate-y-6 blur-[2px]'
+                        ? 'opacity-100 translate-y-0'
+                        : 'opacity-0 translate-y-6'
                 }`}
             >
                 {children}
