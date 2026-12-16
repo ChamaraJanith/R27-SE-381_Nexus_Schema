@@ -35,7 +35,7 @@ export function TabNav() {
     );
 
     return (
-        <nav className="border-b border-slate-200/90 dark:border-[#1b2f5c] bg-white/80 dark:bg-[#081026]/80 backdrop-blur-md px-6 py-1.5 flex items-center justify-between gap-4 overflow-x-auto transition-colors duration-250">
+        <nav className="border-b border-slate-200/90 dark:border-[#1b2f5c] bg-white/80 dark:bg-[#081026]/80 backdrop-blur-md px-6 py-1.5 flex items-center justify-between gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-colors duration-250">
             <div className="flex items-center gap-1">
                 {TABS.map((tab) => {
                     const Icon = tab.icon;
@@ -65,30 +65,6 @@ export function TabNav() {
             <div className="ml-auto pl-2 shrink-0">
                 <ThemeToggle />
             </div>
-        <nav className="border-b border-slate-800 bg-slate-900/40 px-6 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {TABS.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.key;
-                return (
-                    <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setActiveTab(tab.key)}
-                        className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${isActive
-                                ? 'border-teal-400 text-teal-400'
-                                : 'border-transparent text-slate-400 hover:text-slate-200'
-                            }`}
-                    >
-                        <Icon className="w-4 h-4" />
-                        <span>{tab.label}</span>
-                        {tab.key === 'c2_guardrails' && quarantineCount > 0 && (
-                            <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                {quarantineCount}
-                            </span>
-                        )}
-                    </button>
-                );
-            })}
         </nav>
     );
 }

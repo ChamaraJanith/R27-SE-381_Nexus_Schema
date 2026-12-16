@@ -498,21 +498,18 @@ export function NexusOverview() {
                                 className={`animate-text-flow inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm border ${
                                     backendOnline
                                         ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-                                        : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-300'
-                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                                         : apiServerRunning
-                                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                                            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                                            ? 'bg-amber-500/10 border-amber-500/35 text-amber-700 dark:text-amber-300'
+                                            : 'bg-rose-500/10 border-rose-500/35 text-rose-700 dark:text-rose-300'
                                 }`}
                             >
                                 <span
                                     className={`w-2 h-2 rounded-full ${
-                                        backendOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'
                                         backendOnline
-                                            ? 'bg-emerald-400'
+                                            ? 'bg-emerald-500 dark:bg-emerald-400'
                                             : apiServerRunning
-                                                ? 'bg-amber-400'
-                                                : 'bg-rose-400'
+                                                ? 'bg-amber-500 dark:bg-amber-400'
+                                                : 'bg-rose-500 dark:bg-rose-400'
                                     }`}
                                 />
                                 {backendOnline

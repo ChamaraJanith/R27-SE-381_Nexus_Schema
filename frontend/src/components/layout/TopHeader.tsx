@@ -174,24 +174,13 @@ export function TopHeader() {
                         VM Engines (7)
                     </button>
 
-                    {!backendOnline && import.meta.env.DEV && (
-                        <button
-                            type="button"
-                            onClick={() => void handleStartBackend()}
-                            disabled={startingBackend}
-                            className="rounded-lg border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                            title="Launch local FastAPI Uvicorn server from Vite dev mode"
-                        >
-                            <Play className="w-3 h-3" />
-                            {startingBackend ? 'Starting Backend...' : 'Start Backend'}
-                        </button>
                     {import.meta.env.DEV && (
                         apiServerRunning ? (
                             <button
                                 type="button"
                                 onClick={() => void handleStopBackend()}
                                 disabled={stoppingBackend}
-                                className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                className="rounded-lg border border-rose-600/35 dark:border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                 title="Stop local FastAPI Uvicorn server"
                             >
                                 <Square className="w-3 h-3" />
@@ -202,7 +191,7 @@ export function TopHeader() {
                                 type="button"
                                 onClick={() => void handleStartBackend()}
                                 disabled={startingBackend}
-                                className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                className="rounded-lg border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                 title="Launch local FastAPI Uvicorn server from Vite dev mode"
                             >
                                 <Play className="w-3 h-3" />
@@ -216,21 +205,18 @@ export function TopHeader() {
                         onClick={() => void pingBackend()}
                         className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 transition cursor-pointer ${backendOnline
                                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
-                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                                 : apiServerRunning
-                                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                                    : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
                             }`}
                         title="Click to re-check FastAPI backend status"
                     >
                         <span
-                            className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-rose-500 dark:bg-rose-400'
                             className={`w-2 h-2 rounded-full ${backendOnline
-                                    ? 'bg-emerald-400'
+                                    ? 'bg-emerald-500 dark:bg-emerald-400'
                                     : apiServerRunning
-                                        ? 'bg-amber-400'
-                                        : 'bg-rose-400'
+                                        ? 'bg-amber-500 dark:bg-amber-400'
+                                        : 'bg-rose-500 dark:bg-rose-400'
                                 }`}
                         />
                         {backendOnline
