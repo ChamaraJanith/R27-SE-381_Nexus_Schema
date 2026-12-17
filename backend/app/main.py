@@ -6,12 +6,16 @@ lifecycle, HITL quarantine resolution, and WebSocket live telemetry streaming.
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -97,6 +101,49 @@ def health_check():
             status_code=503,
             detail=_format_db_error_detail(exc),
         ) from exc
+
+
+_ALLOWED_DUMP_EXTENSIONS = {".sql", ".json", ".csv", ".cql", ".cypher", ".dump", ".txt", ".bson", ".rdb"}
+_MAX_DUMP_BYTES = 25 * 1024 * 1024
+_UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads"
+
+
+class DumpUploadRequest(BaseModel):
+    """Base64-encoded offline schema/data dump payload uploaded from the Setup UI."""
+    filename: str
+    content_base64: str
+
+
+@app.post("/api/v1/migrations/upload-dump")
+def upload_offline_dump(payload: DumpUploadRequest):
+    """Persist an uploaded offline dump file into `backend/uploads/` and return its server path."""
+    safe_name = Path(payload.filename).name.strip()
+    if not safe_name:
+        raise HTTPException(status_code=400, detail="Filename is required.")
+
+    ext = Path(safe_name).suffix.lower()
+    if ext not in _ALLOWED_DUMP_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported dump file extension '{ext or 'none'}'. Allowed: {', '.join(sorted(_ALLOWED_DUMP_EXTENSIONS))}",
+        )
+
+    try:
+        raw_bytes = base64.b64decode(payload.content_base64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid base64 file payload: {exc}") from exc
+
+    if len(raw_bytes) > _MAX_DUMP_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded dump exceeds the 25 MB limit.")
+
+    _UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    dest_path = _UPLOAD_DIR / f"{uuid4().hex[:8]}_{safe_name}"
+    dest_path.write_bytes(raw_bytes)
+    return {
+        "filename": safe_name,
+        "path": str(dest_path),
+        "size_bytes": len(raw_bytes),
+    }
 
 
 @app.post("/api/v1/migrations/start")

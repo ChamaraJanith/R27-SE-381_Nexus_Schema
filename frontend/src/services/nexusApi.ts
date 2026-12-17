@@ -80,6 +80,13 @@ export interface StartMigrationRequest {
     privacy_mode: PrivacyMode;
 }
 
+/** Metadata returned after uploading an offline dump file to the backend. */
+export interface DumpUploadResponse {
+    filename: string;
+    path: string;
+    size_bytes: number;
+}
+
 /** Full persisted job state returned from `nexus_metadata` for a migration run. */
 export interface JobSnapshotResponse {
     job_id: string;
@@ -124,6 +131,25 @@ export const nexusApi = {
     /** Verifies FastAPI server reachability and `nexus_metadata` database health. */
     checkHealth: async (): Promise<{ status: string; metadata_db: string }> => {
         const { data } = await apiClient.get('/health');
+        return data;
+    },
+
+    /** Uploads an offline schema/data dump file to `backend/uploads/` and returns its server path. */
+    uploadOfflineDump: async (file: File): Promise<DumpUploadResponse> => {
+        const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const result = typeof reader.result === 'string' ? reader.result : '';
+                const commaIdx = result.indexOf(',');
+                resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+            };
+            reader.onerror = () => reject(new Error('Failed to read selected file.'));
+            reader.readAsDataURL(file);
+        });
+        const { data } = await apiClient.post<DumpUploadResponse>('/migrations/upload-dump', {
+            filename: file.name,
+            content_base64: base64,
+        });
         return data;
     },
 
