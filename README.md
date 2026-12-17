@@ -54,6 +54,8 @@ R27-SE-381_Nexus_Schema/
 
 ## How to Run the Application
 
+> **New team member?** See the full step-by-step onboarding checklist in [SETUP_GUIDE.md](./SETUP_GUIDE.md) for required apps, first-time `.venv`/`.env` setup, Azure VM RBAC access, and troubleshooting.
+
 ### 1. Connect to the Shared Database Cluster (If Using Azure VM + Tailscale)
 
 1. Start **Tailscale** on your machine and confirm you are connected to the shared network.
