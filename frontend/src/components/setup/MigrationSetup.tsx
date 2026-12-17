@@ -4,8 +4,10 @@
  * source/target connection strings, and PDPA/GDPR LLM privacy settings.
  */
 
-import { Play, Lock, Layers, Server, FileCode2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Play, Lock, Layers, Server, FileCode2, Upload, CheckCircle2, X } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
+import { nexusApi, extractApiError } from '../../services/nexusApi';
 import type { SqlEngine, NoSqlEngine } from '../../types/nexus';
 
 /** Supported relational database engines selectable in the setup form. */
@@ -33,6 +35,27 @@ export function MigrationSetup() {
     const setTargetEndpoint = useNexusStore((s) => s.setTargetEndpoint);
     const setPrivacyMode = useNexusStore((s) => s.setPrivacyMode);
     const startRealMigration = useNexusStore((s) => s.startRealMigration);
+
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [uploadingDump, setUploadingDump] = useState(false);
+    const [uploadedFileMeta, setUploadedFileMeta] = useState<{ name: string; sizeBytes: number } | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
+
+    const handleDumpFileUpload = async (file: File | undefined) => {
+        if (!file || uploadingDump) return;
+        setUploadingDump(true);
+        setUploadError(null);
+        try {
+            const res = await nexusApi.uploadOfflineDump(file);
+            setSourceEndpoint(res.path);
+            setUploadedFileMeta({ name: res.filename, sizeBytes: res.size_bytes });
+        } catch (err) {
+            setUploadError(extractApiError(err, 'Failed to upload dump file. Ensure FastAPI backend is running.'));
+        } finally {
+            setUploadingDump(false);
+        }
+    };
 
     // Derive execution lock and effective source/target engine labels from current store state.
     const isRunning = jobStatus === 'RUNNING';
@@ -173,10 +196,89 @@ export function MigrationSetup() {
                                 placeholder={
                                     ingestionMode === 'LIVE_URI'
                                         ? 'e.g. mssql+pyodbc://sa:Pass@100.89.18.35:1433/db'
-                                        : 'e.g. /data/dumps/schema.sql'
+                                        : 'e.g. /data/dumps/schema.sql or upload below'
                                 }
                                 className="w-full bg-white dark:bg-[#0b1533] border border-slate-300 dark:border-[#243d78] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-sky-400"
                             />
+
+                            {ingestionMode === 'OFFLINE_DUMP' && (
+                                <div className="mt-2.5">
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept=".sql,.json,.csv,.cql,.cypher,.dump,.txt,.bson,.rdb"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            void handleDumpFileUpload(e.target.files?.[0]);
+                                            e.target.value = '';
+                                        }}
+                                    />
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                fileInputRef.current?.click();
+                                            }
+                                        }}
+                                        onDragOver={(e) => {
+                                            e.preventDefault();
+                                            setIsDragging(true);
+                                        }}
+                                        onDragLeave={() => setIsDragging(false)}
+                                        onDrop={(e) => {
+                                            e.preventDefault();
+                                            setIsDragging(false);
+                                            void handleDumpFileUpload(e.dataTransfer.files?.[0]);
+                                        }}
+                                        className={`rounded-lg border border-dashed px-3 py-2.5 text-xs transition cursor-pointer flex items-center justify-between gap-2 ${
+                                            isDragging
+                                                ? 'border-blue-500 bg-blue-500/10 dark:border-sky-400 dark:bg-sky-500/15'
+                                                : 'border-slate-300 dark:border-[#2b4686] bg-white/70 dark:bg-[#0b1533]/70 hover:border-blue-400 dark:hover:border-sky-400'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <Upload className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
+                                            <span className="truncate text-slate-700 dark:text-blue-100/85">
+                                                {uploadingDump
+                                                    ? 'Uploading dump file...'
+                                                    : 'Drop a dump file here or click to browse (.sql, .json, .csv, .cql, .cypher)'}
+                                            </span>
+                                        </div>
+                                        <span className="shrink-0 rounded bg-blue-500/10 dark:bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-sky-300">
+                                            Browse
+                                        </span>
+                                    </div>
+
+                                    {uploadedFileMeta && (
+                                        <div className="mt-1.5 flex items-center justify-between gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-700 dark:text-emerald-300">
+                                            <span className="flex items-center gap-1.5 truncate">
+                                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                                Uploaded {uploadedFileMeta.name} ({(uploadedFileMeta.sizeBytes / 1024).toFixed(1)} KB)
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setUploadedFileMeta(null);
+                                                    setSourceEndpoint('');
+                                                }}
+                                                className="text-emerald-600 hover:text-emerald-900 dark:text-emerald-300 dark:hover:text-white cursor-pointer"
+                                                aria-label="Clear uploaded file"
+                                            >
+                                                <X className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {uploadError && (
+                                        <p className="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400">
+                                            {uploadError}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div>
