@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Database, RefreshCw, AlertCircle, X, Play, Square, Server } from 'lucide-react';
+import { RefreshCw, AlertCircle, X, Play, Square, Server } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
 import { splitErrorDetail } from '../../services/nexusApi';
 import { VmEngineDrawer } from '../VmEngineDrawer';
@@ -111,8 +111,17 @@ export function TopHeader() {
                     className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-sky-400 rounded-lg"
                     title="Return to NEXUS Schema Overview"
                 >
-                    <div className="p-2 rounded-lg bg-blue-500/10 dark:bg-sky-500/15 border border-blue-500/25 dark:border-sky-400/35 text-blue-600 dark:text-sky-400 group-hover:border-blue-500 dark:group-hover:border-sky-300 transition">
-                        <Database className="w-6 h-6" />
+                    <div className="h-10 w-10 rounded-xl overflow-hidden border border-blue-500/25 dark:border-sky-400/35 bg-white/80 dark:bg-[#0b1635] flex items-center justify-center shrink-0 group-hover:border-blue-500 dark:group-hover:border-sky-300 transition shadow-sm">
+                        <img
+                            src="/logos/logo_Lightmode.png"
+                            alt="NEXUS Schema Logo"
+                            className="h-full w-full object-contain block dark:hidden"
+                        />
+                        <img
+                            src="/logos/logo_Darkmode.png"
+                            alt="NEXUS Schema Logo"
+                            className="h-full w-full object-contain hidden dark:block"
+                        />
                     </div>
                     <div>
                         <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
@@ -242,7 +251,7 @@ export function TopHeader() {
             {apiError && (() => {
                 const { reason, rawLog } = splitErrorDetail(apiError);
                 return (
-                    <div className="bg-rose-50 dark:bg-rose-950/80 border-b border-rose-200 dark:border-rose-800/70 px-6 py-2.5 flex items-start justify-between gap-4 text-xs text-rose-800 dark:text-rose-100">
+                    <div className="relative z-40 bg-rose-50 dark:bg-rose-950/80 border-b border-rose-200 dark:border-rose-800/70 px-6 py-2.5 flex items-start justify-between gap-4 text-xs text-rose-800 dark:text-rose-100">
                         <div className="flex items-start gap-2 min-w-0">
                             <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
                             <div className="min-w-0">
