@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env
+
+backend/data/dumps/*.sql
+backend/data/dumps/*.json
