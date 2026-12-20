@@ -21,11 +21,14 @@ R27-SE-381_Nexus_Schema/
 │   ├── app/
 │   │   ├── main.py                  # FastAPI REST & WebSocket server
 │   │   ├── core/
+│   │   │   ├── azure_vm_service.py  # Azure ARM power control (Device Code) & Activity Log uptime
 │   │   │   ├── config.py            # Pydantic BaseSettings (.env loader)
-│   │   │   ├── database.py          # SQLAlchemy ORM & nexus_metadata PostgreSQL engine
+│   │   │   ├── database.py          # SQLAlchemy ORM (UUID/JSONB) & nexus_metadata engine
+│   │   │   ├── infra_router.py      # /api/v1/infra VM power, uptime & Docker switchboard API
 │   │   │   ├── llm_router.py        # Hybrid Ollama / Gemini / OpenAI structured LLM router
 │   │   │   ├── orchestrator.py      # LangGraph StateGraph (C1 -> C3/C4 -> C2)
 │   │   │   ├── schemas.py           # Pydantic v2 API & telemetry contracts
+│   │   │   ├── upload_router.py     # /api/v1/uploads chunked streaming + SHA-256 dataset API
 │   │   │   └── ws_manager.py        # Real-time WebSocket telemetry broadcaster
 │   │   ├── component1_ir/
 │   │   ├── component2_c2/
@@ -33,10 +36,18 @@ R27-SE-381_Nexus_Schema/
 │   │   └── component4_sql/
 │   ├── .env.example                 # Safe environment template
 │   └── requirements.txt
-└── frontend/
-    ├── src/                         # React 19 + TypeScript + Tailwind CSS v4 + Zustand + React Flow
-    ├── .env                         # VITE_API_BASE_URL & VITE_WS_BASE_URL
-    └── package.json
+├── frontend/
+│   ├── public/logos/                # Light, dark, and transparent NEXUS Schema brand logos
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── AzureVmDrawer.tsx    # Dedicated Azure VM Start/Deallocate & 7-day uptime panel
+│   │   │   ├── DatasetUploader.tsx  # Drag-and-drop streaming uploader w/ progress & SHA-256
+│   │   │   └── VmEngineDrawer.tsx   # 7-engine Docker switchboard w/ 8 GiB RAM guardrail
+│   │   └── lib/uploadsApi.ts        # Multipart XHR upload, list & delete client helpers
+│   ├── .env                         # VITE_API_BASE_URL & VITE_WS_BASE_URL
+│   ├── vite.config.ts               # Dev-only backend launcher (Start/Stop + live log piping)
+│   └── package.json
+└── SETUP_GUIDE.md                   # New team member onboarding & troubleshooting guide
 ```
 
 ---
@@ -107,6 +118,11 @@ OPENAI_MODEL_NAME=gpt-4o-mini
 AZURE_VM_HOST=100.89.18.35
 AZURE_VM_USER=azureuser
 AZURE_VM_PASSWORD=<VM_PASSWORD>
+
+# Optional: enables the in-app "Azure VM" Start/Deallocate & daily uptime panel
+AZURE_SUBSCRIPTION_ID=<AZURE_SUBSCRIPTION_ID>
+AZURE_RESOURCE_GROUP=<AZURE_RESOURCE_GROUP>
+AZURE_VM_NAME=nexus-db-server
 ```
 
 Run the FastAPI server manually (or skip this step and launch it from the UI in step 3):
@@ -138,10 +154,21 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser:
-1. If FastAPI is not running yet, click **Start Backend** in the top header (local Vite dev mode launches `uvicorn` from `backend/.venv` automatically without needing a second terminal).
-2. Click **VM Engines (7)** in the top header to turn **ON** `PostgreSQL 16 (nexus_postgres)` and any of the 7 Docker DB engines directly from the UI.
-3. Once `nexus_postgres` is running, the top header automatically updates to **FastAPI Online**.
+Open `http://localhost:5173` in your browser and follow the **Startup Formula** bar below the header:
+
+```text
+1. Start Backend (ON)  +  2. Azure VM (ON)  +  3. PostgreSQL 16 (ON)  =  Application Ready
+```
+
+1. **Start Backend**: Click **Start Backend** in the top header (local Vite dev mode launches `uvicorn` from `backend/.venv`, mirrors live `[backend]` logs straight into the `npm run dev` terminal and `backend/uvicorn.dev.log`, and prevents orphaned `multiprocessing.spawn` workers when clicking **Stop Backend**).
+2. **Azure VM**: Click **Azure VM** in the top header to sign in via Microsoft Device Code, **Start / Deallocate** the VM, and inspect deduplicated **Today's ON Time** and **Last 7 Days VM Runtime** from Azure Activity Log.
+3. **PostgreSQL 16**: Click **VM Engines (7)** in the top header to turn **ON** `PostgreSQL 16 (nexus_postgres)` and any of the 7 Docker DB engines directly from the UI (the header switches to **FastAPI Online** and the formula turns green **Application Ready**).
+
+### Key Platform Capabilities
+
+- **Streaming Offline Dataset Uploader (`Tab 1 → Offline Dump Path`)**: Drag-and-drop or browse `.sql`, `.json`, `.jsonl`, or `.csv` dumps up to 200 MiB via `/api/v1/uploads` (1 MiB chunked streaming, SHA-256 checksum verification, progress bar, cancel/abort, `uploaded_datasets` metadata persistence, recent uploads list, delete, and manual path fallback).
+- **`nexus_metadata` PostgreSQL ORM Sync**: Uses `UUID(as_uuid=False)` for `migration_jobs.job_id`, `quarantine_records.job_id`, and `quarantine_records.quarantine_id`, `JSON`/`JSONB` payload columns (`ir_graph_json`, `c2_rules_json`, `audit_report_json`), `uploaded_datasets` table auto-creation via `init_metadata_db()`, and `pool_pre_ping=True, pool_recycle=300`.
+- **Resilient Startup & Diagnostics**: Startup DB failures log a warning without crashing FastAPI; `/api/v1/health` distinguishes **`API Up · DB Offline`** (HTTP 503) from **`Backend Offline`**; UI error banners display a plain-English reason above the technical `Error log`.
 
 ### Daily Launch (After First-Time Setup)
 
@@ -178,6 +205,6 @@ npm run build
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m py_compile app\main.py app\core\config.py app\core\database.py app\core\infra_router.py app\core\schemas.py app\core\ws_manager.py app\core\orchestrator.py app\core\llm_router.py
+.\.venv\Scripts\python.exe -m py_compile app\main.py app\core\azure_vm_service.py app\core\config.py app\core\database.py app\core\infra_router.py app\core\upload_router.py app\core\schemas.py app\core\ws_manager.py app\core\orchestrator.py app\core\llm_router.py
 .\.venv\Scripts\python.exe -c "from app.main import app; print(app.title)"
 ```
