@@ -4,10 +4,21 @@ SQLAlchemy 2.0 engine, ORM models, and session helpers for the centralized
 """
 
 from __future__ import annotations
-
 from datetime import datetime, timezone
 from typing import Any, Generator
-from sqlalchemy import DateTime, Float, ForeignKey, JSON, String, Text, create_engine, text
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    JSON,
+    String,
+    Text,
+    create_engine,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from app.core.config import settings
@@ -17,6 +28,7 @@ from app.core.config import settings
 engine = create_engine(
     settings.metadata_db_url,
     pool_pre_ping=True,
+    pool_recycle=300,
     pool_size=5,
     max_overflow=10,
     connect_args={"connect_timeout": 5},
@@ -36,7 +48,7 @@ class MigrationJobModel(Base):
 
     __tablename__ = "migration_jobs"
 
-    job_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    job_id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, index=True)
     direction: Mapped[str] = mapped_column(String(32), nullable=False)
     sql_engine: Mapped[str] = mapped_column(String(32), nullable=False)
     nosql_engine: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -63,9 +75,9 @@ class QuarantineRecordModel(Base):
 
     __tablename__ = "quarantine_records"
 
-    quarantine_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    quarantine_id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True)
     job_id: Mapped[str] = mapped_column(
-        String(64),
+        UUID(as_uuid=False),
         ForeignKey("migration_jobs.job_id", ondelete="CASCADE"),
         nullable=False,
         index=True,
@@ -80,6 +92,25 @@ class QuarantineRecordModel(Base):
     )
     corrected_payload_json: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True
+    )
+
+
+class UploadedDatasetModel(Base):
+    """Stores metadata for uploaded offline schema/data dump files."""
+
+    __tablename__ = "uploaded_datasets"
+
+    upload_id = Column(String(64), primary_key=True, index=True)
+    original_filename = Column(String(255), nullable=False)
+    stored_filename = Column(String(120), nullable=False)
+    extension = Column(String(16), nullable=False)
+    stored_path = Column(Text, nullable=False)
+    size_bytes = Column(BigInteger, nullable=False)
+    sha256 = Column(String(64), nullable=False, index=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
     )
 
 
