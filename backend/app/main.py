@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from app.core.upload_router import router as upload_router
 from app.core.config import settings
 from app.core.database import (
     MigrationJobModel,
@@ -83,7 +83,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -102,6 +102,7 @@ def health_check():
             detail=_format_db_error_detail(exc),
         ) from exc
 
+app.include_router(upload_router)
 
 _ALLOWED_DUMP_EXTENSIONS = {".sql", ".json", ".csv", ".cql", ".cypher", ".dump", ".txt", ".bson", ".rdb"}
 _MAX_DUMP_BYTES = 25 * 1024 * 1024
