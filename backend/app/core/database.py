@@ -114,6 +114,22 @@ class UploadedDatasetModel(Base):
     )
 
 
+class VmActiveSessionModel(Base):
+    """Tracks active team member heartbeats to prevent accidental shared VM deallocation."""
+
+    __tablename__ = "vm_active_sessions"
+
+    session_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    member_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    hostname: Mapped[str] = mapped_column(String(120), nullable=False, default="unknown")
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
+    )
+
+
 def init_metadata_db() -> None:
     """Create metadata tables in `nexus_metadata` if they do not already exist."""
     Base.metadata.create_all(bind=engine)
