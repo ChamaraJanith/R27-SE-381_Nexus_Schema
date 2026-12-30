@@ -1,11 +1,15 @@
 import asyncio
+from datetime import datetime, timedelta, timezone
+import getpass
 import logging
+import socket
 from typing import Literal
 import paramiko
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
+from sqlalchemy import delete, select
 from app.core.config import settings
-from app.core.database import init_metadata_db
+from app.core.database import SessionLocal, VmActiveSessionModel, init_metadata_db
 from app.core.azure_vm_service import (
     clear_cached_token,
     get_azure_vm_status,
@@ -17,6 +21,10 @@ from app.core.azure_vm_service import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/infra", tags=["VM Infrastructure"])
+
+ACTIVE_SESSION_TTL_SECONDS = 120
+_STALE_SESSION_PRUNE_SECONDS = 3600
+_sessions_table_ensured = False
 
 # Strict whitelist of allowed containers & RAM footprints (protects 8 GiB VM)
 ALLOWED_CONTAINERS: dict[str, dict] = {
@@ -126,6 +134,33 @@ class VmDeviceCodeResponse(BaseModel):
 class VmPowerActionRequest(BaseModel):
     """Requested Azure VM power transition (`start` or billing-free `deallocate`)."""
     action: Literal["start", "deallocate"]
+    session_id: str | None = None
+    force: bool = False
+
+
+class VmHeartbeatRequest(BaseModel):
+    """Heartbeat payload sent by active team members to mark the shared VM in use."""
+    session_id: str
+    member_name: str | None = None
+
+
+class VmActiveSessionItem(BaseModel):
+    """Active team member presence record within the TTL window."""
+    session_id: str
+    member_name: str
+    hostname: str
+    last_seen: str
+    seconds_ago: int
+    is_self: bool
+
+
+class VmActiveSessionsResponse(BaseModel):
+    """Snapshot of team members currently using the shared Azure VM."""
+    ttl_seconds: int
+    active_count: int
+    other_active_count: int
+    sessions: list[VmActiveSessionItem]
+    db_available: bool
 
 
 class VmDailyUptimeItem(BaseModel):
@@ -345,9 +380,193 @@ async def logout_vm_azure_auth() -> dict[str, bool]:
     return {"ok": True}
 
 
+def _default_member_name() -> str:
+    try:
+        user = getpass.getuser().strip()
+        if user:
+            return user
+    except Exception:
+        pass
+    return socket.gethostname() or "Team Member"
+
+
+def _ensure_sessions_table() -> None:
+    global _sessions_table_ensured
+    if _sessions_table_ensured:
+        return
+    init_metadata_db()
+    _sessions_table_ensured = True
+
+
+def _serialize_sessions(
+    rows: list[VmActiveSessionModel],
+    current_session_id: str | None,
+    now_utc: datetime,
+) -> VmActiveSessionsResponse:
+    items: list[VmActiveSessionItem] = []
+    other_count = 0
+    for row in rows:
+        last_seen = row.last_seen
+        if last_seen.tzinfo is None:
+            last_seen = last_seen.replace(tzinfo=timezone.utc)
+        seconds_ago = max(0, int((now_utc - last_seen).total_seconds()))
+        is_self = bool(current_session_id and row.session_id == current_session_id)
+        if not is_self:
+            other_count += 1
+        items.append(
+            VmActiveSessionItem(
+                session_id=row.session_id,
+                member_name=row.member_name,
+                hostname=row.hostname,
+                last_seen=last_seen.isoformat(),
+                seconds_ago=seconds_ago,
+                is_self=is_self,
+            )
+        )
+    items.sort(key=lambda item: (not item.is_self, item.seconds_ago))
+    return VmActiveSessionsResponse(
+        ttl_seconds=ACTIVE_SESSION_TTL_SECONDS,
+        active_count=len(items),
+        other_active_count=other_count,
+        sessions=items,
+        db_available=True,
+    )
+
+
+def _upsert_heartbeat_sync(
+    session_id: str,
+    member_name: str | None,
+) -> VmActiveSessionsResponse:
+    global _sessions_table_ensured
+    clean_session = session_id.strip()[:64]
+    clean_name = (member_name or "").strip()[:100] or _default_member_name()
+    host = socket.gethostname()[:120] or "unknown"
+    now_utc = datetime.now(timezone.utc)
+    cutoff = now_utc - timedelta(seconds=ACTIVE_SESSION_TTL_SECONDS)
+    prune_cutoff = now_utc - timedelta(seconds=_STALE_SESSION_PRUNE_SECONDS)
+
+    try:
+        _ensure_sessions_table()
+        with SessionLocal() as db:
+            existing = db.get(VmActiveSessionModel, clean_session)
+            if existing is None:
+                db.add(
+                    VmActiveSessionModel(
+                        session_id=clean_session,
+                        member_name=clean_name,
+                        hostname=host,
+                        last_seen=now_utc,
+                    )
+                )
+            else:
+                existing.member_name = clean_name
+                existing.hostname = host
+                existing.last_seen = now_utc
+
+            db.execute(
+                delete(VmActiveSessionModel).where(VmActiveSessionModel.last_seen < prune_cutoff)
+            )
+            db.commit()
+
+            rows = list(
+                db.scalars(
+                    select(VmActiveSessionModel).where(VmActiveSessionModel.last_seen >= cutoff)
+                ).all()
+            )
+            return _serialize_sessions(rows, clean_session, now_utc)
+    except Exception as exc:
+        _sessions_table_ensured = False
+        logger.debug("VM heartbeat skipped (metadata DB unavailable): %s", exc)
+        return VmActiveSessionsResponse(
+            ttl_seconds=ACTIVE_SESSION_TTL_SECONDS,
+            active_count=0,
+            other_active_count=0,
+            sessions=[],
+            db_available=False,
+        )
+
+
+def _get_active_sessions_sync(current_session_id: str | None) -> VmActiveSessionsResponse:
+    global _sessions_table_ensured
+    now_utc = datetime.now(timezone.utc)
+    cutoff = now_utc - timedelta(seconds=ACTIVE_SESSION_TTL_SECONDS)
+    try:
+        _ensure_sessions_table()
+        with SessionLocal() as db:
+            rows = list(
+                db.scalars(
+                    select(VmActiveSessionModel).where(VmActiveSessionModel.last_seen >= cutoff)
+                ).all()
+            )
+            return _serialize_sessions(rows, current_session_id, now_utc)
+    except Exception as exc:
+        _sessions_table_ensured = False
+        logger.debug("Could not read active VM sessions: %s", exc)
+        return VmActiveSessionsResponse(
+            ttl_seconds=ACTIVE_SESSION_TTL_SECONDS,
+            active_count=0,
+            other_active_count=0,
+            sessions=[],
+            db_available=False,
+        )
+
+
+def _remove_heartbeat_sync(session_id: str) -> None:
+    clean_session = session_id.strip()[:64]
+    if not clean_session:
+        return
+    try:
+        with SessionLocal() as db:
+            db.execute(
+                delete(VmActiveSessionModel).where(VmActiveSessionModel.session_id == clean_session)
+            )
+            db.commit()
+    except Exception as exc:
+        logger.debug("Failed to remove VM heartbeat for %s: %s", clean_session, exc)
+
+
+@router.post("/vm/heartbeat", response_model=VmActiveSessionsResponse)
+async def send_vm_heartbeat(payload: VmHeartbeatRequest) -> VmActiveSessionsResponse:
+    """Record caller activity in `vm_active_sessions` and return currently active teammates."""
+    if not payload.session_id.strip():
+        raise HTTPException(status_code=400, detail="session_id is required.")
+    return await asyncio.to_thread(
+        _upsert_heartbeat_sync, payload.session_id, payload.member_name
+    )
+
+
+@router.delete("/vm/heartbeat/{session_id}")
+async def remove_vm_heartbeat(session_id: str) -> dict[str, bool]:
+    """Remove a caller's presence record when their browser tab closes."""
+    await asyncio.to_thread(_remove_heartbeat_sync, session_id)
+    return {"ok": True}
+
+
+@router.get("/vm/sessions", response_model=VmActiveSessionsResponse)
+async def list_active_vm_sessions(
+    session_id: str | None = Query(default=None),
+) -> VmActiveSessionsResponse:
+    """Return team members who sent a heartbeat within the last 2 minutes."""
+    return await asyncio.to_thread(_get_active_sessions_sync, session_id)
+
+
 @router.post("/vm/power", response_model=VmPowerStatusResponse)
 async def control_vm_power(payload: VmPowerActionRequest) -> VmPowerStatusResponse:
     """Start or deallocate the Azure VM directly via Azure Resource Manager."""
+    if payload.action == "deallocate" and not payload.force:
+        active = await asyncio.to_thread(_get_active_sessions_sync, payload.session_id)
+        others = [s for s in active.sessions if not s.is_self]
+        if others:
+            names = ", ".join(
+                f"{s.member_name} ({s.seconds_ago}s ago)" for s in others
+            )
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Cannot deallocate VM while other team members are active: {names}. "
+                    "Wait until they finish or use Force Deallocate if you confirmed with them."
+                ),
+            )
     try:
         data = await trigger_azure_vm_power(payload.action)
         return VmPowerStatusResponse(**data)
