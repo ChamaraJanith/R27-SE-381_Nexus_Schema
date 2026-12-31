@@ -16,6 +16,16 @@ from pydantic import BaseModel, Field
 
 from app.component2_c2.dump_loader import TableData
 
+SAFE_SENTINEL_TOKENS: frozenset[str] = frozenset({
+    "N/A", "NA", "NULL", "NONE", "TBD", "UNKNOWN", "MISSING", "-", "--",
+})
+
+
+def is_safe_sentinel(value: str) -> bool:
+    """Return True only for explicit missing-value sentinels (never corrupt data or '')."""
+    return value.strip().upper() in SAFE_SENTINEL_TOKENS
+
+
 _HASH_RE = re.compile(
     r"^(?:\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}|\$argon2(?:i|d|id)\$.+|[a-fA-F0-9]{64}|pbkdf2:.+)$"
 )
