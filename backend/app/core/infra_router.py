@@ -366,7 +366,7 @@ def _ensure_postgres_running_sync() -> bool:
     return True
 
 
-async def _auto_start_postgres_worker(max_attempts: int = 36, delay_seconds: float = 5.0) -> None:
+async def _auto_start_postgres_worker(max_attempts: int = 90, delay_seconds: float = 2.0) -> None:
     """Wait until the VM's SSH/Docker is reachable, then auto-start `nexus_postgres`."""
     global _sessions_table_ensured
     if not settings.azure_vm_password:
@@ -385,7 +385,7 @@ async def _auto_start_postgres_worker(max_attempts: int = 36, delay_seconds: flo
                         break
                     except Exception as db_exc:
                         logger.debug("Waiting for nexus_postgres readiness: %s", db_exc)
-                        await asyncio.sleep(1.5)
+                        await asyncio.sleep(1.0)
                 logger.info(
                     "nexus_postgres is running and metadata DB initialized (attempt %d).",
                     attempt,
