@@ -1,7 +1,7 @@
 /**
  * Tab 5 — Component 2 Semantic Audit & Verification Panel.
- * Presents post-migration quality metrics including Round-Trip Equivalence,
- * Information Preservation Rate (IPR), Cassandra tombstones, and PII leakage.
+ * presents post-migration quality metrics including Round-Trip Equivalence,
+ * Information Preservation Rate (IPR), null/sentinel handling (or Cassandra tombstones), and PII leakage.
  */
 
 import { Activity } from 'lucide-react';
@@ -10,6 +10,10 @@ import { useNexusStore } from '../../store/useNexusStore';
 /** Renders semantic verification KPI cards and migration summary counters. */
 export function SemanticAuditPanel() {
     const auditReport = useNexusStore((s) => s.auditReport);
+    const direction = useNexusStore((s) => s.direction);
+    const noSqlEngine = useNexusStore((s) => s.noSqlEngine);
+    const isCassandraTarget =
+        direction === 'SQL_TO_NOSQL' && noSqlEngine.toLowerCase().includes('cassandra');
 
     if (!auditReport) {
         return (
@@ -45,11 +49,15 @@ export function SemanticAuditPanel() {
                 </div>
 
                 <div className="bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl p-5 shadow-sm dark:shadow-none">
-                    <div className="text-xs text-slate-500 dark:text-blue-200/70">Cassandra Cell Tombstones</div>
+                    <div className="text-xs text-slate-500 dark:text-blue-200/70">
+                        {isCassandraTarget ? 'Cassandra Cell Tombstones' : 'Null / Sentinel Cells Normalized'}
+                    </div>
                     <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-300 mt-1">
                         {auditReport.cassandra_tombstones}
                     </div>
-                    <div className="text-xs text-slate-400 dark:text-blue-300/55 mt-1">UNSET Column Omission Active</div>
+                    <div className="text-xs text-slate-400 dark:text-blue-300/55 mt-1">
+                        {isCassandraTarget ? 'UNSET Column Omission Active' : 'Standardized as Explicit Null'}
+                    </div>
                 </div>
 
                 <div className="bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl p-5 shadow-sm dark:shadow-none">
