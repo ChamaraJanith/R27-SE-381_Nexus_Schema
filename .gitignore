@@ -23,3 +23,6 @@ frontend/dist/
 *.log
 .DS_Store
 Thumbs.db
+
+backend/training/models/*.gguf
+backend/training/models/*.zip
