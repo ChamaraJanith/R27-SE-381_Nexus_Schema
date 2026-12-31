@@ -220,7 +220,7 @@ async def execute_c2_pipeline(
     fk_map: dict[str, list[ForeignKeyRef]] = {}
     for tbl in tables:
         combined = list(tbl.explicit_fks)
-        existing = {(f.source_column, f.target_entity, f.target_column) for f in combined}
+        existing = {(f.source_column, f.target_table, f.target_column) for f in combined}
         for inf in agent_profiles[tbl.name].inferred_fks:
             key = (inf.source_column, inf.target_entity, inf.target_column)
             if inf.confidence >= 0.65 and key not in existing:
@@ -329,7 +329,7 @@ async def execute_c2_pipeline(
             # Referential integrity validation against parent source PK sets
             for fk in tbl_fks:
                 fk_val = raw_row.get(fk.source_column)
-                parent_set = source_pks.get((fk.target_entity, fk.target_column))
+                parent_set = source_pks.get((fk.target_table, fk.target_column))
                 if fk_val is not None and str(fk_val) != "" and parent_set is not None:
                     if str(fk_val) not in parent_set:
                         issues.append(
@@ -339,9 +339,9 @@ async def execute_c2_pipeline(
                                 raw_value=str(fk_val),
                                 reason=(
                                     f"Orphan FK '{fk.source_column}={str(fk_val)[:32]}' "
-                                    f"missing in {fk.target_entity}.{fk.target_column}."
+                                    f"missing in {fk.target_table}.{fk.target_column}."
                                 ),
-                                suggested_fix=f"Backfill parent row in {fk.target_entity} or approve detached record.",
+                                suggested_fix=f"Backfill parent row in {fk.target_table} or approve detached record.",
                             )
                         )
 
