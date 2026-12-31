@@ -404,6 +404,10 @@ export function NexusOverview() {
                             const vmTransitioning =
                                 vmPowerState === 'starting' || vmPowerState === 'deallocating';
                             const pgIsOn = backendOnline && vmIsOn;
+                            const pgStarting =
+                                apiServerRunning &&
+                                !pgIsOn &&
+                                (vmPowerState === 'starting' || vmPowerState === 'running');
                             const systemReady = apiServerRunning && pgIsOn && vmIsOn;
 
                             return (
@@ -458,7 +462,9 @@ export function NexusOverview() {
                                             className={`px-3 py-1.5 rounded-lg border ${
                                                 pgIsOn
                                                     ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
-                                                    : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
+                                                    : pgStarting
+                                                        ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-200'
+                                                        : 'border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-200'
                                             }`}
                                         >
                                             3. PostgreSQL 16{' '}
@@ -466,10 +472,12 @@ export function NexusOverview() {
                                                 className={
                                                     pgIsOn
                                                         ? 'text-emerald-600 dark:text-emerald-300'
-                                                        : 'text-rose-600 dark:text-rose-300'
+                                                        : pgStarting
+                                                            ? 'text-amber-600 dark:text-amber-300'
+                                                            : 'text-rose-600 dark:text-rose-300'
                                                 }
                                             >
-                                                ({pgIsOn ? 'ON' : 'OFF'})
+                                                ({pgIsOn ? 'ON' : pgStarting ? 'starting' : 'OFF'})
                                             </span>
                                         </span>
                                         <span className="text-slate-400 dark:text-slate-500 font-bold">=</span>

@@ -25,6 +25,8 @@ router = APIRouter(prefix="/api/v1/infra", tags=["VM Infrastructure"])
 ACTIVE_SESSION_TTL_SECONDS = 120
 _STALE_SESSION_PRUNE_SECONDS = 3600
 _sessions_table_ensured = False
+_postgres_autostart_task: asyncio.Task[None] | None = None
+_last_known_vm_power_state: str | None = None
 
 # Strict whitelist of allowed containers & RAM footprints (protects 8 GiB VM)
 ALLOWED_CONTAINERS: dict[str, dict] = {
@@ -353,11 +355,92 @@ async def toggle_vm_engine(
         ) from exc
 
 
+def _ensure_postgres_running_sync() -> bool:
+    """Start `nexus_postgres` over SSH if it exists and is stopped. Returns True when running."""
+    state = _run_ssh_command(
+        "docker inspect -f '{{.State.Running}}' nexus_postgres"
+    ).strip().lower()
+    if state == "true":
+        return True
+    _run_ssh_command("docker start nexus_postgres")
+    return True
+
+
+async def _auto_start_postgres_worker(max_attempts: int = 90, delay_seconds: float = 2.0) -> None:
+    """Wait until the VM's SSH/Docker is reachable, then auto-start `nexus_postgres`."""
+    global _sessions_table_ensured
+    if not settings.azure_vm_password:
+        logger.debug("Skipping nexus_postgres auto-start: AZURE_VM_PASSWORD is not configured.")
+        return
+
+    logger.info("Auto-start task started for nexus_postgres.")
+    for attempt in range(1, max_attempts + 1):
+        try:
+            running = await asyncio.to_thread(_ensure_postgres_running_sync)
+            if running:
+                for _ in range(5):
+                    try:
+                        await asyncio.to_thread(init_metadata_db)
+                        _sessions_table_ensured = True
+                        break
+                    except Exception as db_exc:
+                        logger.debug("Waiting for nexus_postgres readiness: %s", db_exc)
+                        await asyncio.sleep(1.0)
+                logger.info(
+                    "nexus_postgres is running and metadata DB initialized (attempt %d).",
+                    attempt,
+                )
+                return
+        except asyncio.CancelledError:
+            logger.info("Auto-start task for nexus_postgres cancelled.")
+            raise
+        except Exception as exc:
+            logger.debug(
+                "Auto-start waiting for VM/Docker readiness (attempt %d/%d): %s",
+                attempt,
+                max_attempts,
+                exc,
+            )
+        await asyncio.sleep(delay_seconds)
+    logger.warning(
+        "Timed out waiting for VM/Docker to auto-start nexus_postgres after %d attempts.",
+        max_attempts,
+    )
+
+
+def _schedule_auto_start_postgres() -> None:
+    """Schedule a single deduplicated background task to auto-start `nexus_postgres`."""
+    global _postgres_autostart_task
+    if _postgres_autostart_task is not None and not _postgres_autostart_task.done():
+        return
+    _postgres_autostart_task = asyncio.create_task(_auto_start_postgres_worker())
+
+
+def _cancel_auto_start_postgres() -> None:
+    """Cancel any pending `nexus_postgres` auto-start task (e.g. on VM deallocate)."""
+    global _postgres_autostart_task
+    if _postgres_autostart_task is not None and not _postgres_autostart_task.done():
+        _postgres_autostart_task.cancel()
+    _postgres_autostart_task = None
+
+
 @router.get("/vm/status", response_model=VmPowerStatusResponse)
 async def get_vm_power_status() -> VmPowerStatusResponse:
     """Return Azure ARM sign-in status and live VM power state."""
+    global _last_known_vm_power_state
     try:
         data = await get_azure_vm_status()
+        power_state = str(data.get("power_state", "unknown")).lower()
+        if (
+            power_state == "running"
+            and _last_known_vm_power_state is not None
+            and _last_known_vm_power_state != "running"
+        ):
+            _schedule_auto_start_postgres()
+        elif power_state in ("deallocated", "deallocating", "stopped", "stopping"):
+            _cancel_auto_start_postgres()
+        if power_state != "unknown":
+            _last_known_vm_power_state = power_state
         return VmPowerStatusResponse(**data)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -569,6 +652,10 @@ async def control_vm_power(payload: VmPowerActionRequest) -> VmPowerStatusRespon
             )
     try:
         data = await trigger_azure_vm_power(payload.action)
+        if payload.action == "start":
+            _schedule_auto_start_postgres()
+        elif payload.action == "deallocate":
+            _cancel_auto_start_postgres()
         return VmPowerStatusResponse(**data)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
