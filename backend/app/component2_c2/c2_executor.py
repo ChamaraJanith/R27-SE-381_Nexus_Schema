@@ -13,6 +13,7 @@ import re
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from app.component2_c2.c2_agents import (
 from app.component2_c2.dump_loader import ForeignKeyRef, TableData
 from app.component2_c2.universal_profiler import (
     TableProfile,
+    is_safe_sentinel,
     parse_date_strict,
     parse_decimal_strict,
     to_format_shape,
@@ -127,9 +129,11 @@ def _parse_dmy_date(raw_val: str) -> tuple[bool, str | None]:
     if not m:
         return False, None
     day, month, year, time_part = int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4)
-    if not (1 <= month <= 12 and 1 <= day <= 31):
+    try:
+        iso = date(year, month, day).isoformat()
+    except ValueError:
+        # Reject impossible calendar dates such as 31/02/1990 or 29/02/2023; allow 29/02/2024.
         return False, None
-    iso = f"{year:04d}-{month:02d}-{day:02d}"
     return True, f"{iso}T{time_part}Z" if time_part else iso
 
 
@@ -220,7 +224,7 @@ async def execute_c2_pipeline(
     fk_map: dict[str, list[ForeignKeyRef]] = {}
     for tbl in tables:
         combined = list(tbl.explicit_fks)
-        existing = {(f.source_column, f.target_entity, f.target_column) for f in combined}
+        existing = {(f.source_column, f.target_table, f.target_column) for f in combined}
         for inf in agent_profiles[tbl.name].inferred_fks:
             key = (inf.source_column, inf.target_entity, inf.target_column)
             if inf.confidence >= 0.65 and key not in existing:
@@ -232,7 +236,6 @@ async def execute_c2_pipeline(
     quarantined: list[_QuarantinedEntry] = []
 
     total_source_rows = 0
-    tombstones_omitted = 0
     pii_checked = 0
     pii_leaked = 0
 
@@ -264,7 +267,6 @@ async def execute_c2_pipeline(
                 # Preserve explicit NULL vs empty string distinction
                 if val is None:
                     doc[col] = None
-                    tombstones_omitted += 1
                     continue
                 if isinstance(val, bool):
                     doc[col] = val
@@ -275,9 +277,13 @@ async def execute_c2_pipeline(
                     doc[col] = ""
                     continue
 
-                if dec and dec.detected_tombstones and text.strip() in dec.detected_tombstones:
+                if (
+                    dec
+                    and dec.detected_tombstones
+                    and is_safe_sentinel(text)
+                    and text.strip().upper() in {t.strip().upper() for t in dec.detected_tombstones}
+                ):
                     doc[col] = None
-                    tombstones_omitted += 1
                     continue
 
                 # Masking / PII guardrail
@@ -329,7 +335,7 @@ async def execute_c2_pipeline(
             # Referential integrity validation against parent source PK sets
             for fk in tbl_fks:
                 fk_val = raw_row.get(fk.source_column)
-                parent_set = source_pks.get((fk.target_entity, fk.target_column))
+                parent_set = source_pks.get((fk.target_table, fk.target_column))
                 if fk_val is not None and str(fk_val) != "" and parent_set is not None:
                     if str(fk_val) not in parent_set:
                         issues.append(
@@ -339,9 +345,9 @@ async def execute_c2_pipeline(
                                 raw_value=str(fk_val),
                                 reason=(
                                     f"Orphan FK '{fk.source_column}={str(fk_val)[:32]}' "
-                                    f"missing in {fk.target_entity}.{fk.target_column}."
+                                    f"missing in {fk.target_table}.{fk.target_column}."
                                 ),
-                                suggested_fix=f"Backfill parent row in {fk.target_entity} or approve detached record.",
+                                suggested_fix=f"Backfill parent row in {fk.target_table} or approve detached record.",
                             )
                         )
 
@@ -412,10 +418,11 @@ async def execute_c2_pipeline(
                             entry.doc_draft[iss.column] = iso_val
                             continue
                     elif fix.action == "TOMBSTONE_TO_NULL":
-                        tokens = {t.strip() for t in fix.tombstone_tokens}
-                        if iss.raw_value.strip() in tokens:
+                        safe_tokens = {
+                            t.strip().upper() for t in fix.tombstone_tokens if is_safe_sentinel(t)
+                        }
+                        if is_safe_sentinel(iss.raw_value) and iss.raw_value.strip().upper() in safe_tokens:
                             entry.doc_draft[iss.column] = None
-                            tombstones_omitted += 1
                             continue
                     remaining_issues.append(iss)
 
@@ -477,6 +484,15 @@ async def execute_c2_pipeline(
                 else:
                     verified_cells += 1
     round_trip = round((verified_cells / checked_cells) * 100.0, 2) if checked_cells else 100.0
+
+    # Compute explicit null count strictly from final migrated documents (0 gap vs output JSON).
+    tombstones_omitted = sum(
+        1
+        for docs in migrated_docs.values()
+        for doc in docs
+        for val in doc.values()
+        if val is None
+    )
 
     pii_leakage = round((pii_leaked / pii_checked) * 100.0, 2) if pii_checked else 0.0
 

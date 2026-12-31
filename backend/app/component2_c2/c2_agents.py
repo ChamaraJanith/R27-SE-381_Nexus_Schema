@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.component2_c2.universal_profiler import TableProfile
+from app.component2_c2.universal_profiler import TableProfile, is_safe_sentinel
 from app.core.llm_router import invoke_structured_agent
 from app.core.schemas import PiiMaskingStrategy, PrivacyMode
 
@@ -127,7 +127,9 @@ def _build_statistical_fallback(profile: TableProfile) -> EntityAgentProfile:
                     guardrail_category="PRECISION_SCALE",
                     target_type="Decimal128",
                     guardrail_applied="Decimal128 precision guard applied (fallback).",
-                    detected_tombstones=list(col.repeated_anomaly_tokens),
+                    detected_tombstones=[
+                        tok for tok in col.repeated_anomaly_tokens if is_safe_sentinel(tok)
+                    ],
                     confidence=0.80,
                 )
             )
@@ -138,7 +140,9 @@ def _build_statistical_fallback(profile: TableProfile) -> EntityAgentProfile:
                     guardrail_category="TEMPORAL_PRESERVATION",
                     target_type="ISODate",
                     guardrail_applied="ISO-8601 temporal normalization guard (fallback).",
-                    detected_tombstones=list(col.repeated_anomaly_tokens),
+                    detected_tombstones=[
+                        tok for tok in col.repeated_anomaly_tokens if is_safe_sentinel(tok)
+                    ],
                     confidence=0.78,
                 )
             )
@@ -149,7 +153,9 @@ def _build_statistical_fallback(profile: TableProfile) -> EntityAgentProfile:
                     guardrail_category="TYPE_CONSENSUS",
                     target_type="String",
                     guardrail_applied="Mixed-type consensus quarantine guard (fallback).",
-                    detected_tombstones=list(col.repeated_anomaly_tokens),
+                    detected_tombstones=[
+                        tok for tok in col.repeated_anomaly_tokens if is_safe_sentinel(tok)
+                    ],
                     confidence=0.70,
                 )
             )
@@ -227,6 +233,12 @@ def _sanitize_agent_profile(
                 dec.guardrail_category = "TEMPORAL_PRESERVATION"
                 dec.target_type = "ISODate"
                 dec.guardrail_applied = "Enforced ISO-8601 temporal parse validation."
+
+        # Keep only explicit missing-value sentinels in detected_tombstones so corrupt
+        # dates/numbers (e.g., '1995-13-45', 'ERR_AMT', 'CORRUPT_BAL') route to quarantine.
+        dec.detected_tombstones = [
+            tok for tok in (dec.detected_tombstones or []) if is_safe_sentinel(tok)
+        ]
 
         by_col[dec.column_name] = dec
 

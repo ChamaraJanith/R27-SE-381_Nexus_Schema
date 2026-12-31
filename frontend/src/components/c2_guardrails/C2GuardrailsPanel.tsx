@@ -13,6 +13,10 @@ export function C2GuardrailsPanel() {
     const quarantineRecords = useNexusStore((s) => s.quarantineRecords);
     const resolvingIds = useNexusStore((s) => s.resolvingQuarantineIds);
     const resolveQuarantineRecord = useNexusStore((s) => s.resolveQuarantineRecord);
+    const direction = useNexusStore((s) => s.direction);
+    const noSqlEngine = useNexusStore((s) => s.noSqlEngine);
+    const isCassandraTarget =
+        direction === 'SQL_TO_NOSQL' && noSqlEngine.toLowerCase().includes('cassandra');
 
     return (
         <div className="space-y-6">
@@ -24,7 +28,11 @@ export function C2GuardrailsPanel() {
                         Component 2: Engine-Aware Type Consensus &amp; Privacy Guardrails
                     </h2>
                     <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-0.5">
-                        Enforces lossless precision/temporal rules, Cassandra UNSET omission, and NIST SP 800-38G FF1 masking.
+                        Enforces lossless precision/temporal rules,{' '}
+                        {isCassandraTarget
+                            ? 'Cassandra UNSET omission'
+                            : 'explicit NULL & sentinel preservation'}
+                        , and NIST SP 800-38G FF1 masking.
                     </p>
                 </div>
 
