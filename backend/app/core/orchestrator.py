@@ -5,12 +5,22 @@ NEXUS pipeline (`C1 -> C3 -> C2` for SQL-to-NoSQL, `C1 -> C4 -> C2` for NoSQL-to
 
 from __future__ import annotations
 
-import asyncio
+import os
 from typing import Any, Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 
+from app.component2_c2.c2_agents import EntityAgentProfile, profile_entity_with_agent
+from app.component2_c2.c2_executor import execute_c2_pipeline
+from app.component2_c2.dump_loader import TableData, load_offline_dataset
+from app.component2_c2.universal_profiler import TableProfile, profile_dataset
+from app.core.config import settings
 from app.core.database import MigrationJobModel, SessionLocal
-from app.core.schemas import StartMigrationRequest
+from app.core.schemas import (
+    IrEntityNode,
+    IrGraphPayload,
+    IrRelationshipEdge,
+    StartMigrationRequest,
+)
 from app.core.ws_manager import telemetry_manager
 
 
@@ -30,6 +40,10 @@ class PipelineState(TypedDict):
     audit_report: dict[str, Any]
 
 
+# Ephemeral per-job execution context kept out of DB JSON columns & cleaned in `finally`.
+_JOB_CACHE: dict[str, dict[str, Any]] = {}
+
+
 def _update_job_record(job_id: str, **fields: Any) -> None:
     """Persist partial job status or JSON artifact updates to `nexus_metadata`."""
     db = SessionLocal()
@@ -44,7 +58,7 @@ def _update_job_record(job_id: str, **fields: Any) -> None:
 
 
 async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
-    """Component 1 stage: extract source schema metadata into the Canonical IR Graph."""
+    """Component 1 stage (or swappable Universal Agent bootstrap while C1 is built)."""
     job_id = state["job_id"]
     _update_job_record(job_id, status="RUNNING_C1")
 
@@ -53,25 +67,134 @@ async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
         if state["direction"] == "SQL_TO_NOSQL"
         else state["nosql_engine"]
     )
+    c1_mode = os.getenv("C1_MODE", "agent_bootstrap").strip().lower()
+
     await telemetry_manager.emit_log(
         job_id,
         "C1",
         "Introspector",
         "INFO",
-        f"Initialized {state['ingestion_mode']} connector for {source_engine}.",
+        f"Mode [{c1_mode}] initialized {state['ingestion_mode']} for {source_engine}.",
     )
-    await asyncio.sleep(0.15)
 
-    # Integration hook for Component 1 (app/component1_ir)
-    ir_graph: dict[str, Any] = {"entities": [], "edges": []}
+    if state["ingestion_mode"] != "OFFLINE_DUMP":
+        raise NotImplementedError(
+            "LIVE_URI connector is not wired yet; switch Tab 1 to OFFLINE_DUMP."
+        )
+
+    if c1_mode == "real":
+        raise RuntimeError(
+            "C1_MODE=real requires app.component1_ir implementation from Component 1."
+        )
+
+    resolved_path, tables = load_offline_dataset(state["source_endpoint"])
+    await telemetry_manager.emit_log(
+        job_id,
+        "C1",
+        "DumpLoader",
+        "INFO",
+        f"Parsed {len(tables)} entities from '{resolved_path.name}' ({sum(len(t.rows) for t in tables)} rows).",
+    )
+
+    profiles: list[TableProfile] = profile_dataset(tables)
+    agent_profiles: dict[str, EntityAgentProfile] = {}
+
+    entities: list[IrEntityNode] = []
+    edges: list[IrRelationshipEdge] = []
+    edge_idx = 1
+    fallback_count = 0
+
+    for tbl, prof in zip(tables, profiles):
+        await telemetry_manager.emit_log(
+            job_id,
+            "C1",
+            "UniversalAgent",
+            "INFO",
+            f"Profiling '{tbl.name}' ({prof.record_count} rows, {len(prof.columns)} cols) via {settings.ollama_model_name if state['privacy_mode'] == 'LOCAL_OLLAMA' else settings.cloud_llm_provider}...",
+        )
+        plan, used_fallback = await profile_entity_with_agent(
+            privacy_mode=state["privacy_mode"],  # type: ignore[arg-type]
+            profile=prof,
+        )
+        agent_profiles[tbl.name] = plan
+        if used_fallback:
+            fallback_count += 1
+            await telemetry_manager.emit_log(
+                job_id,
+                "C1",
+                "UniversalAgent",
+                "GUARDRAIL",
+                f"LLM validation fallback triggered for '{tbl.name}'; applied statistical baseline.",
+            )
+
+        pii_count = sum(1 for d in plan.field_decisions if d.is_pii)
+        has_conflict = any(
+            c.has_mixed_types or bool(c.repeated_anomaly_tokens) for c in prof.columns
+        )
+        entities.append(
+            IrEntityNode(
+                entity_id=f"ent-{tbl.name}",
+                name=tbl.name,
+                semantic_role=plan.semantic_role,
+                record_count=prof.record_count,
+                primary_keys=prof.primary_keys,
+                pii_field_count=pii_count,
+                has_type_conflict=has_conflict,
+            )
+        )
+
+        # Explicit FKs from DDL
+        seen_edge_keys: set[tuple[str, str, str]] = set()
+        for fk in tbl.explicit_fks:
+            key = (tbl.name, fk.target_table, fk.source_column)
+            seen_edge_keys.add(key)
+            edges.append(
+                IrRelationshipEdge(
+                    edge_id=f"edge-{edge_idx:03d}",
+                    source_entity=tbl.name,
+                    target_entity=fk.target_table,
+                    label=f"{fk.source_column} -> {fk.target_column}",
+                    cardinality="1:N",
+                    origin="EXPLICIT_FK",
+                    confidence=1.0,
+                )
+            )
+            edge_idx += 1
+
+        # Agent-inferred FKs from statistical value overlap
+        for inf in plan.inferred_fks:
+            key = (tbl.name, inf.target_entity, inf.source_column)
+            if key in seen_edge_keys:
+                continue
+            seen_edge_keys.add(key)
+            edges.append(
+                IrRelationshipEdge(
+                    edge_id=f"edge-{edge_idx:03d}",
+                    source_entity=tbl.name,
+                    target_entity=inf.target_entity,
+                    label=f"{inf.source_column} -> {inf.target_column}",
+                    cardinality=inf.cardinality,
+                    origin="AGENTIC_INFERRED_FK",
+                    confidence=round(float(inf.confidence), 3),
+                )
+            )
+            edge_idx += 1
+
+    ir_graph = IrGraphPayload(entities=entities, edges=edges).model_dump()
     _update_job_record(job_id, ir_graph_json=ir_graph)
+
+    _JOB_CACHE[job_id] = {
+        "tables": tables,
+        "profiles": profiles,
+        "agent_profiles": agent_profiles,
+    }
 
     await telemetry_manager.emit_log(
         job_id,
         "C1",
         "IR_Synthesizer",
         "VERIFIED",
-        "Canonical IR Graph state persisted to nexus_metadata.",
+        f"Persisted IR Graph ({len(entities)} entities, {len(edges)} edges, LLM fallbacks={fallback_count}) to nexus_metadata.",
     )
     return {"ir_graph": ir_graph}
 
@@ -81,17 +204,21 @@ async def node_c3_plan_nosql(state: PipelineState) -> dict[str, Any]:
     job_id = state["job_id"]
     _update_job_record(job_id, status="RUNNING_C3_C4")
 
+    entities = state["ir_graph"].get("entities", [])
+    collections = [
+        {"collection": e["name"], "strategy": "1:1_BOOTSTRAP_COLLECTION"} for e in entities
+    ]
     await telemetry_manager.emit_log(
         job_id,
         "C3",
         "NoSQL_Synthesizer",
         "INFO",
-        f"Evaluating workload & schema topology for target {state['nosql_engine']}.",
+        f"Pass-through blueprint prepared ({len(collections)} collections) for {state['nosql_engine']}.",
     )
-    await asyncio.sleep(0.15)
-
-    # Integration hook for Component 3 (app/component3_nosql)
-    blueprint: dict[str, Any] = {"target_engine": state["nosql_engine"], "collections": []}
+    blueprint: dict[str, Any] = {
+        "target_engine": state["nosql_engine"],
+        "collections": collections,
+    }
     return {"target_blueprint": blueprint}
 
 
@@ -105,42 +232,54 @@ async def node_c4_plan_sql(state: PipelineState) -> dict[str, Any]:
         "C4",
         "QTRR_Reconstructor",
         "INFO",
-        f"Running QTRR dependency & temporal role classification for {state['sql_engine']}.",
+        f"Pass-through blueprint prepared for {state['sql_engine']}.",
     )
-    await asyncio.sleep(0.15)
-
-    # Integration hook for Component 4 (app/component4_sql)
     blueprint: dict[str, Any] = {"target_engine": state["sql_engine"], "tables": []}
     return {"target_blueprint": blueprint}
 
 
 async def node_c2_execute_verify(state: PipelineState) -> dict[str, Any]:
-    """Component 2 stage: run type consensus, PII masking, data load, and semantic audit."""
+    """Component 2 stage: execute AI-driven guardrails, Reflexion retries, quarantine & audit."""
     job_id = state["job_id"]
     _update_job_record(job_id, status="RUNNING_C2")
 
+    ctx = _JOB_CACHE.get(job_id)
+    if not ctx:
+        raise RuntimeError(f"Missing in-memory profiling context for job '{job_id}'.")
+
+    model_label = (
+        settings.ollama_model_name
+        if state["privacy_mode"] == "LOCAL_OLLAMA"
+        else settings.cloud_llm_provider
+    )
     await telemetry_manager.emit_log(
         job_id,
         "C2",
         "Profiler_Planner",
         "GUARDRAIL",
-        f"Privacy mode [{state['privacy_mode']}] active. Checking NIST FF1 (>=10^6) & precision rules.",
+        f"Privacy mode [{state['privacy_mode']}] ({model_label}) executing type consensus, precision & PII masking rules.",
     )
-    await asyncio.sleep(0.15)
 
-    # Integration hook for Component 2 (app/component2_c2)
-    c2_rules: list[dict[str, Any]] = []
-    audit_report: dict[str, Any] = {
-        "job_id": job_id,
-        "round_trip_equivalence": 100.0,
-        "information_preservation_rate": 100.0,
-        "constraint_satisfaction_rate": 100.0,
-        "cassandra_tombstones": 0,
-        "pii_leakage_rate": 0.0,
-        "total_migrated": 0,
-        "total_quarantined": 0,
-        "reflexion_retries": 0,
-    }
+    c2_rules, audit_report, output_path, meta = await execute_c2_pipeline(
+        job_id=job_id,
+        privacy_mode=state["privacy_mode"],  # type: ignore[arg-type]
+        tables=ctx["tables"],
+        profiles=ctx["profiles"],
+        agent_profiles=ctx["agent_profiles"],
+    )
+
+    if audit_report["reflexion_retries"] > 0:
+        await telemetry_manager.emit_log(
+            job_id,
+            "C2",
+            "ReflexionLoop",
+            "REFLEXION",
+            (
+                f"Reflexion executed {audit_report['reflexion_retries']} pass(es); "
+                f"recovered={meta['reflexion_recovered']} row(s) "
+                f"(fallback={meta['reflexion_used_fallback']})."
+            ),
+        )
 
     _update_job_record(
         job_id,
@@ -154,20 +293,24 @@ async def node_c2_execute_verify(state: PipelineState) -> dict[str, Any]:
         "C2",
         "SemanticVerifier",
         "VERIFIED",
-        "Closed-loop execution & semantic verification persisted to nexus_metadata.",
+        (
+            f"Migrated={audit_report['total_migrated']}, "
+            f"Quarantined={audit_report['total_quarantined']} "
+            f"(DB saved={meta['persisted_quarantine_rows']}), "
+            f"Rules={len(c2_rules)}, MaskedCols={meta['masked_column_count']}. "
+            f"Output: {output_path.name}"
+        ),
     )
     return {"c2_rules": c2_rules, "audit_report": audit_report}
 
 
 def route_after_c1(state: PipelineState) -> Literal["c3_plan_nosql", "c4_plan_sql"]:
-    """Route execution to C3 (Forward) or C4 (Reverse) based on migration direction."""
     if state["direction"] == "SQL_TO_NOSQL":
         return "c3_plan_nosql"
     return "c4_plan_sql"
 
 
 def build_migration_graph():
-    """Compile the conditional LangGraph `StateGraph` connecting C1, C3/C4, and C2."""
     builder = StateGraph(PipelineState)
     builder.add_node("c1_introspect", node_c1_introspect)
     builder.add_node("c3_plan_nosql", node_c3_plan_nosql)
@@ -187,7 +330,6 @@ migration_workflow = build_migration_graph()
 
 
 async def run_migration_pipeline(job_id: str, req: StartMigrationRequest) -> None:
-    """Execute the compiled LangGraph workflow in the background and emit terminal telemetry."""
     initial_state: PipelineState = {
         "job_id": job_id,
         "direction": req.direction,
@@ -210,3 +352,5 @@ async def run_migration_pipeline(job_id: str, req: StartMigrationRequest) -> Non
         detail = f"Pipeline execution failed: {exc}"
         _update_job_record(job_id, status="FAILED", error_detail=detail)
         await telemetry_manager.emit_error(job_id, detail)
+    finally:
+        _JOB_CACHE.pop(job_id, None)
