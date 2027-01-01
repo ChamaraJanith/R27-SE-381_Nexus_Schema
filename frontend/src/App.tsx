@@ -3,6 +3,7 @@
  * Renders the persistent header, tab navigation, and the active workflow view.
  */
 
+import { useEffect } from 'react';
 import { useNexusStore } from './store/useNexusStore';
 import { TopHeader } from './components/layout/TopHeader';
 import { TabNav } from './components/layout/TabNav';
@@ -12,10 +13,55 @@ import { LivePipeline } from './components/pipeline/LivePipeline';
 import { IrGraphViewer } from './components/ir_graph/IrGraphViewer';
 import { C2GuardrailsPanel } from './components/c2_guardrails/C2GuardrailsPanel';
 import { SemanticAuditPanel } from './components/verification/SemanticAuditPanel';
+import { LiveDeployPanel } from './components/deploy/LiveDeployPanel';
+import {
+  getOrCreateVmSessionId,
+  getStoredVmMemberName,
+  VM_HEARTBEAT_INTERVAL_MS,
+} from './lib/vmPresence';
+
+const API_BASE_URL = 'http://localhost:8000';
 
 /** Renders the active workspace panel based on the Zustand `activeTab` state. */
 export default function App() {
   const activeTab = useNexusStore((s) => s.activeTab);
+
+  // Send periodic presence heartbeats so teammates cannot accidentally deallocate the shared VM.
+  useEffect(() => {
+    const sessionId = getOrCreateVmSessionId();
+
+    const sendHeartbeat = () => {
+      const memberName = getStoredVmMemberName();
+      void fetch(`${API_BASE_URL}/api/v1/infra/vm/heartbeat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: sessionId,
+          member_name: memberName || null,
+        }),
+      }).catch(() => {
+        // Best-effort heartbeat: silently ignore when backend or VM is offline.
+      });
+    };
+
+    const removeHeartbeat = () => {
+      void fetch(`${API_BASE_URL}/api/v1/infra/vm/heartbeat/${encodeURIComponent(sessionId)}`, {
+        method: 'DELETE',
+        keepalive: true,
+      }).catch(() => {
+        // Best-effort cleanup on tab close.
+      });
+    };
+
+    sendHeartbeat();
+    const timer = window.setInterval(sendHeartbeat, VM_HEARTBEAT_INTERVAL_MS);
+    window.addEventListener('pagehide', removeHeartbeat);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', removeHeartbeat);
+    };
+  }, []);
 
   return (
     <div
@@ -41,6 +87,7 @@ export default function App() {
         {activeTab === 'ir_graph' && <IrGraphViewer />}
         {activeTab === 'c2_guardrails' && <C2GuardrailsPanel />}
         {activeTab === 'audit' && <SemanticAuditPanel />}
+        {activeTab === 'deploy' && <LiveDeployPanel />}
       </main>
     </div>
   );

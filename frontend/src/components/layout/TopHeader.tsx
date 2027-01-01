@@ -93,6 +93,20 @@ export function TopHeader() {
         void pingBackend();
     }, [pingBackend]);
 
+    // Auto-recheck DB health while the Azure VM is starting/running until PostgreSQL connects,
+    // so the Startup Formula and header badge flip to ON without opening VM Engines (7).
+    useEffect(() => {
+        if (!apiServerRunning || backendOnline) return;
+        const state = vmPowerState.toLowerCase();
+        if (state !== 'running' && state !== 'starting') return;
+
+        void pingBackend();
+        const timer = window.setInterval(() => {
+            void pingBackend();
+        }, 2000);
+        return () => window.clearInterval(timer);
+    }, [apiServerRunning, backendOnline, vmPowerState, pingBackend]);
+
     const activeTab = useNexusStore((s) => s.activeTab);
     const isOverview = activeTab === 'overview';
 

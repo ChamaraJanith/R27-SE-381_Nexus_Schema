@@ -27,3 +27,6 @@ dist-ssr
 
 backend/data/dumps/*.sql
 backend/data/dumps/*.json
+
+backend/data/uploads/
+backend/data/output/

@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { splitErrorDetail } from "../services/nexusApi";
+import {
+    getOrCreateVmSessionId,
+    getStoredVmMemberName,
+    setStoredVmMemberName,
+} from "../lib/vmPresence";
 
 interface VmPowerStatusResponse {
     configured: boolean;
@@ -37,6 +42,23 @@ interface VmUptimeResponse {
     source: string;
 }
 
+interface VmActiveSessionItem {
+    session_id: string;
+    member_name: string;
+    hostname: string;
+    last_seen: string;
+    seconds_ago: number;
+    is_self: boolean;
+}
+
+interface VmActiveSessionsResponse {
+    ttl_seconds: number;
+    active_count: number;
+    other_active_count: number;
+    sessions: VmActiveSessionItem[];
+    db_available: boolean;
+}
+
 interface AzureVmDrawerProps {
     isOpen: boolean;
     onClose: () => void;
@@ -71,6 +93,46 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
     const [vmBusy, setVmBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [liveTickOffset, setLiveTickOffset] = useState(0);
+    const [activeSessions, setActiveSessions] = useState<VmActiveSessionsResponse | null>(null);
+    const [memberNameInput, setMemberNameInput] = useState<string>(() => getStoredVmMemberName());
+    const [forceConfirmMessage, setForceConfirmMessage] = useState<string | null>(null);
+
+    const fetchSessions = useCallback(async () => {
+        try {
+            const sessionId = getOrCreateVmSessionId();
+            const res = await fetch(
+                `${apiBaseUrl}/api/v1/infra/vm/sessions?session_id=${encodeURIComponent(sessionId)}`
+            );
+            if (res.ok) {
+                const json: VmActiveSessionsResponse = await res.json();
+                setActiveSessions(json);
+            }
+        } catch {
+            // Silently ignore if backend is unreachable.
+        }
+    }, [apiBaseUrl]);
+
+    const handleSaveMemberName = async () => {
+        const clean = memberNameInput.trim();
+        setStoredVmMemberName(clean);
+        try {
+            const sessionId = getOrCreateVmSessionId();
+            const res = await fetch(`${apiBaseUrl}/api/v1/infra/vm/heartbeat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    member_name: clean || null,
+                }),
+            });
+            if (res.ok) {
+                const json: VmActiveSessionsResponse = await res.json();
+                setActiveSessions(json);
+            }
+        } catch {
+            // Ignore when offline.
+        }
+    };
 
     const fetchAll = useCallback(async () => {
         setLoading(true);
@@ -99,6 +161,7 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
                 setError(statusJson.auth_error);
                 setDeviceCode(null);
             }
+            await fetchSessions();
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : "Failed to load Azure VM status";
             setError(
@@ -109,7 +172,7 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
         } finally {
             setLoading(false);
         }
-    }, [apiBaseUrl, onPowerStateChange]);
+    }, [apiBaseUrl, onPowerStateChange, fetchSessions]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -178,16 +241,29 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
         }
     };
 
-    const handleVmPowerAction = async (action: "start" | "deallocate") => {
+    const handleVmPowerAction = async (action: "start" | "deallocate", force = false) => {
         if (vmBusy) return;
         setVmBusy(true);
         setError(null);
+        if (force || action === "start") {
+            setForceConfirmMessage(null);
+        }
         try {
+            const sessionId = getOrCreateVmSessionId();
             const res = await fetch(`${apiBaseUrl}/api/v1/infra/vm/power`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action }),
+                body: JSON.stringify({ action, session_id: sessionId, force }),
             });
+            if (res.status === 409 && action === "deallocate") {
+                const errBody = await res.json().catch(() => ({}));
+                setForceConfirmMessage(
+                    errBody.detail ||
+                        "Another team member is currently active on the shared VM."
+                );
+                await fetchSessions();
+                return;
+            }
             if (!res.ok) {
                 const errBody = await res.json().catch(() => ({}));
                 throw new Error(errBody.detail || `HTTP ${res.status}`);
@@ -297,12 +373,24 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
                                     {vmPower.power_state === "running" ? (
                                         <button
                                             type="button"
-                                            onClick={() => void handleVmPowerAction("deallocate")}
+                                            onClick={() => void handleVmPowerAction("deallocate", false)}
                                             disabled={vmBusy}
-                                            title="Deallocate VM (stops Azure compute billing)"
-                                            className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/25 disabled:opacity-50 cursor-pointer"
+                                            title={
+                                                activeSessions && activeSessions.other_active_count > 0
+                                                    ? `${activeSessions.other_active_count} other teammate(s) active on this VM`
+                                                    : "Deallocate VM (stops Azure compute billing)"
+                                            }
+                                            className={`rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-50 cursor-pointer ${
+                                                activeSessions && activeSessions.other_active_count > 0
+                                                    ? "border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                                                    : "border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+                                            }`}
                                         >
-                                            {vmBusy ? "Working..." : "Deallocate VM"}
+                                            {vmBusy
+                                                ? "Working..."
+                                                : activeSessions && activeSessions.other_active_count > 0
+                                                    ? `Deallocate (${activeSessions.other_active_count} active)`
+                                                    : "Deallocate VM"}
                                         </button>
                                     ) : (
                                         <button
@@ -370,6 +458,118 @@ export const AzureVmDrawer: React.FC<AzureVmDrawerProps> = ({
                                     Waiting for sign-in confirmation... updates automatically.
                                 </p>
                             </div>
+                        )}
+
+                        {forceConfirmMessage && (
+                            <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-100 space-y-2.5">
+                                <p className="font-semibold text-amber-200">
+                                    Active Team Member Detected
+                                </p>
+                                <p className="text-[11px] leading-relaxed text-amber-100/90">
+                                    {forceConfirmMessage}
+                                </p>
+                                <div className="flex items-center justify-end gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setForceConfirmMessage(null)}
+                                        disabled={vmBusy}
+                                        className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleVmPowerAction("deallocate", true)}
+                                        disabled={vmBusy}
+                                        className="rounded-md border border-rose-500/50 bg-rose-600/80 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
+                                    >
+                                        Force Deallocate Anyway
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Active Team Members Card */}
+                    <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-xs font-semibold text-slate-200">
+                                Active Team Members
+                            </h3>
+                            <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    activeSessions && activeSessions.other_active_count > 0
+                                        ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                                        : activeSessions?.db_available
+                                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                                            : "bg-slate-800 text-slate-400 border border-slate-700"
+                                }`}
+                            >
+                                {!activeSessions?.db_available
+                                    ? "DB Offline"
+                                    : activeSessions.other_active_count > 0
+                                        ? `${activeSessions.active_count} active (${activeSessions.other_active_count} other)`
+                                        : `${activeSessions.active_count} active (only you)`}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="text"
+                                value={memberNameInput}
+                                onChange={(e) => setMemberNameInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        void handleSaveMemberName();
+                                    }
+                                }}
+                                placeholder="Your name (e.g. Chamara)"
+                                maxLength={60}
+                                className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => void handleSaveMemberName()}
+                                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+                            >
+                                Save
+                            </button>
+                        </div>
+
+                        {activeSessions?.db_available && activeSessions.sessions.length > 0 ? (
+                            <div className="space-y-1.5">
+                                {activeSessions.sessions.map((s) => (
+                                    <div
+                                        key={s.session_id}
+                                        className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-slate-900/60 px-2.5 py-1.5 text-[11px]"
+                                    >
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <span
+                                                className={`h-2 w-2 rounded-full ${
+                                                    s.is_self ? "bg-emerald-400" : "bg-amber-400 animate-pulse"
+                                                }`}
+                                            />
+                                            <span className="truncate font-medium text-slate-100">
+                                                {s.member_name}
+                                            </span>
+                                            {s.is_self && (
+                                                <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-cyan-300">
+                                                    You
+                                                </span>
+                                            )}
+                                        </div>
+                                        <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                                            {s.seconds_ago < 5 ? "just now" : `${s.seconds_ago}s ago`}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-[11px] text-slate-400">
+                                {activeSessions?.db_available
+                                    ? "No active sessions recorded yet."
+                                    : "Start nexus_postgres to track live team presence."}
+                            </p>
                         )}
                     </div>
 

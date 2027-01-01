@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from app.core.upload_router import router as upload_router
 from app.core.config import settings
 from app.core.database import (
     MigrationJobModel,
@@ -36,6 +36,7 @@ from app.core.schemas import (
 )
 from app.core.ws_manager import telemetry_manager
 from app.core.infra_router import router as infra_router
+from app.core.deploy_router import router as deploy_router
 
 logger = logging.getLogger(__name__)
 
@@ -83,13 +84,14 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(infra_router)
+app.include_router(deploy_router)
 @app.get("/api/v1/health")
 def health_check():
     """Probe PostgreSQL `nexus_metadata` connectivity and return service health."""
@@ -102,6 +104,7 @@ def health_check():
             detail=_format_db_error_detail(exc),
         ) from exc
 
+app.include_router(upload_router)
 
 _ALLOWED_DUMP_EXTENSIONS = {".sql", ".json", ".csv", ".cql", ".cypher", ".dump", ".txt", ".bson", ".rdb"}
 _MAX_DUMP_BYTES = 25 * 1024 * 1024

@@ -65,7 +65,7 @@ export function ScrollRevealCard({
                     transitionDelay: `${visible ? delay : 0}ms`,
                     transitionTimingFunction: 'cubic-bezier(0.22, 1.28, 0.36, 1)',
                 }}
-                className={`h-full transition-all duration-700 will-change-transform ${
+                className={`h-full transition-[transform,opacity] duration-700 will-change-transform ${
                     visible ? VISIBLE_TRANSFORM : HIDDEN_TRANSFORMS[variant]
                 }`}
             >
@@ -117,7 +117,7 @@ export function ScrollFlowText({
                     transitionDelay: `${visible ? delay : 0}ms`,
                     transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
-                className={`transition-all duration-700 will-change-transform ${
+                className={`transition-[transform,opacity] duration-700 will-change-transform ${
                     visible
                         ? 'opacity-100 translate-y-0'
                         : 'opacity-0 translate-y-6'
@@ -141,12 +141,25 @@ export function SpotlightCard({
     className?: string;
     onClick?: () => void;
 }) {
+    const rafRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        };
+    }, []);
+
     const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
-        e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
+        if (rafRef.current !== null) return;
+        const target = e.currentTarget;
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+        rafRef.current = requestAnimationFrame(() => {
+            rafRef.current = null;
+            const rect = target.getBoundingClientRect();
+            target.style.setProperty('--mouse-x', `${clientX - rect.left}px`);
+            target.style.setProperty('--mouse-y', `${clientY - rect.top}px`);
+        });
     };
 
     return (

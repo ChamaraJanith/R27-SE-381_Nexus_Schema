@@ -6,6 +6,7 @@ with `temperature=0.0` for deterministic schema reasoning.
 
 from __future__ import annotations
 
+import os
 from typing import TypeVar
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -27,7 +28,7 @@ def get_control_plane_llm(privacy_mode: PrivacyMode) -> BaseChatModel:
             base_url=settings.ollama_base_url,
             model=settings.ollama_model_name,
             temperature=0.0,
-            num_ctx=8192,
+            num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "4096")),
             format="json",
         )
 

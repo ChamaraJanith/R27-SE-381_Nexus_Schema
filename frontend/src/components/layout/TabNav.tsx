@@ -10,6 +10,7 @@ import {
     Network,
     ShieldCheck,
     Activity,
+    Rocket,
 } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
 import type { ActiveTab } from '../../store/useNexusStore';
@@ -23,6 +24,7 @@ const TABS: { key: ActiveTab; label: string; icon: typeof ArrowRightLeft }[] = [
     { key: 'ir_graph', label: '3. C1 Unified IR Graph', icon: Network },
     { key: 'c2_guardrails', label: '4. C2 Guardrails & Quarantine', icon: ShieldCheck },
     { key: 'audit', label: '5. Semantic Audit', icon: Activity },
+    { key: 'deploy', label: '6. Live Deploy & Export', icon: Rocket },
 ];
 
 /** Renders workflow stage tabs and displays pending quarantine item counts. */
