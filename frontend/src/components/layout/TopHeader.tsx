@@ -4,16 +4,19 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, AlertCircle, X, Play, Square, Server } from 'lucide-react';
+import { RefreshCw, AlertCircle, X, Play, Square, Server, Wrench } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
 import { splitErrorDetail } from '../../services/nexusApi';
 import { VmEngineDrawer } from '../VmEngineDrawer';
 import { AzureVmDrawer } from '../AzureVmDrawer';
+import { BackendEnvDrawer, type VenvStatusSummary } from '../BackendEnvDrawer';
 
 /** Header bar that automatically probes backend availability on initial mount. */
 export function TopHeader() {
     const [isVmDrawerOpen, setIsVmDrawerOpen] = useState(false);
     const [isAzureVmDrawerOpen, setIsAzureVmDrawerOpen] = useState(false);
+    const [isEnvDrawerOpen, setIsEnvDrawerOpen] = useState(false);
+    const [venvSummary, setVenvSummary] = useState<VenvStatusSummary | null>(null);
     const [startingBackend, setStartingBackend] = useState(false);
     const [stoppingBackend, setStoppingBackend] = useState(false);
     const backendOnline = useNexusStore((s) => s.backendOnline);
@@ -92,6 +95,32 @@ export function TopHeader() {
     useEffect(() => {
         void pingBackend();
     }, [pingBackend]);
+
+    // In local dev mode, probe backend/.venv sync status once so the header indicator stays accurate.
+    useEffect(() => {
+        if (!import.meta.env.DEV) return;
+        let cancelled = false;
+        const probeVenv = async () => {
+            try {
+                const res = await fetch('/__dev/venv-status');
+                if (!res.ok) return;
+                const data = (await res.json()) as Partial<VenvStatusSummary>;
+                if (!cancelled && typeof data.venvExists === 'boolean') {
+                    setVenvSummary({
+                        venvExists: data.venvExists,
+                        requirementsSynced: Boolean(data.requirementsSynced),
+                        taskRunning: Boolean(data.taskRunning),
+                    });
+                }
+            } catch {
+                // Ignore when dev middleware is unavailable
+            }
+        };
+        void probeVenv();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     // Auto-recheck DB health while the Azure VM is starting/running until PostgreSQL connects,
     // so the Startup Formula and header badge flip to ON without opening VM Engines (7).
@@ -207,6 +236,43 @@ export function TopHeader() {
                     </button>
 
                     {import.meta.env.DEV && (
+                        <button
+                            type="button"
+                            onClick={() => setIsEnvDrawerOpen(true)}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
+                                venvSummary?.taskRunning
+                                    ? 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25'
+                                    : venvSummary && (!venvSummary.venvExists || !venvSummary.requirementsSynced)
+                                        ? 'border-amber-500/45 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                                        : 'border-slate-400/35 dark:border-slate-600/60 bg-slate-500/10 text-slate-700 dark:text-slate-200 hover:bg-slate-500/20'
+                            }`}
+                            title="Create/activate backend/.venv and install requirements.txt via setup_venv.bat"
+                        >
+                            <span
+                                className={`w-2 h-2 rounded-full ${
+                                    venvSummary?.taskRunning
+                                        ? 'bg-sky-400 animate-pulse'
+                                        : venvSummary && (!venvSummary.venvExists || !venvSummary.requirementsSynced)
+                                            ? 'bg-amber-400 animate-pulse'
+                                            : venvSummary
+                                                ? 'bg-emerald-400'
+                                                : 'bg-slate-400'
+                                }`}
+                            />
+                            <Wrench className="w-3.5 h-3.5" />
+                            <span>
+                                {venvSummary?.taskRunning
+                                    ? 'Syncing Env...'
+                                    : venvSummary && !venvSummary.venvExists
+                                        ? 'Setup Venv'
+                                        : venvSummary && !venvSummary.requirementsSynced
+                                            ? 'Sync Env'
+                                            : 'Backend Env'}
+                            </span>
+                        </button>
+                    )}
+
+                    {import.meta.env.DEV && (
                         apiServerRunning ? (
                             <button
                                 type="button"
@@ -301,6 +367,15 @@ export function TopHeader() {
                 onPowerStateChange={setVmPowerState}
                 onRefreshHealth={handlePostgresReady}
             />
+
+            {import.meta.env.DEV && (
+                <BackendEnvDrawer
+                    isOpen={isEnvDrawerOpen}
+                    onClose={() => setIsEnvDrawerOpen(false)}
+                    onStatusChange={setVenvSummary}
+                    onBackendRefresh={handlePostgresReady}
+                />
+            )}
         </>
     );
 }

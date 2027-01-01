@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { backendEnvSetupPlugin } from './vite.backendEnvPlugin.ts';
 
 /** Local dev-only Vite middleware that lets the UI start FastAPI without extra terminal commands. */
 function backendLauncherPlugin(): Plugin {
@@ -316,5 +317,5 @@ function backendLauncherPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), backendLauncherPlugin()],
+  plugins: [react(), tailwindcss(), backendLauncherPlugin(), backendEnvSetupPlugin()],
 });
