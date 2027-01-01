@@ -436,11 +436,35 @@ async def execute_c2_pipeline(
 
     persisted_quarantine_count = _persist_quarantine_rows(job_id, quarantined)
 
+    # Build PII-safe unhandled dead-letter records with AI reasoning so zero rows are lost.
+    unhandled_docs: list[dict[str, Any]] = [
+        {
+            "source_entity": e.table_name,
+            "entity_path": e.entity_path,
+            "issue_codes": [i.code for i in e.issues],
+            "ai_reason": "; ".join(i.reason for i in e.issues),
+            "suggested_fix": "; ".join(i.suggested_fix for i in e.issues),
+            "confidence_score": round(float(e.confidence), 3),
+            "resolution_status": "PENDING_REVIEW",
+            "failed_fields": [
+                {"column": i.column, "code": i.code, "raw_value": i.raw_value}
+                for i in e.issues
+            ],
+            "document": e.doc_draft,
+        }
+        for e in quarantined
+    ]
+
     # Save transformed output artifact locally
     _OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     output_path = _OUTPUT_DIR / f"{job_id}_migrated.json"
     output_path.write_text(
-        json.dumps({"job_id": job_id, "collections": migrated_docs}, ensure_ascii=False, indent=2, default=str),
+        json.dumps(
+            {"job_id": job_id, "collections": migrated_docs, "unhandled": unhandled_docs},
+            ensure_ascii=False,
+            indent=2,
+            default=str,
+        ),
         encoding="utf-8",
     )
 

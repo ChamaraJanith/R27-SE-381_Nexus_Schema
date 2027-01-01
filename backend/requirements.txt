@@ -12,3 +12,4 @@ langchain-openai>=0.3.0,<2.0.0
 python-dotenv>=1.0.1,<2.0.0
 paramiko>=3.5.0
 python-multipart>=0.0.9
+pymongo[srv]>=4.10.0,<5.0.0

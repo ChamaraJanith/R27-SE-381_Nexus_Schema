@@ -13,6 +13,7 @@ import { LivePipeline } from './components/pipeline/LivePipeline';
 import { IrGraphViewer } from './components/ir_graph/IrGraphViewer';
 import { C2GuardrailsPanel } from './components/c2_guardrails/C2GuardrailsPanel';
 import { SemanticAuditPanel } from './components/verification/SemanticAuditPanel';
+import { LiveDeployPanel } from './components/deploy/LiveDeployPanel';
 import {
   getOrCreateVmSessionId,
   getStoredVmMemberName,
@@ -86,6 +87,7 @@ export default function App() {
         {activeTab === 'ir_graph' && <IrGraphViewer />}
         {activeTab === 'c2_guardrails' && <C2GuardrailsPanel />}
         {activeTab === 'audit' && <SemanticAuditPanel />}
+        {activeTab === 'deploy' && <LiveDeployPanel />}
       </main>
     </div>
   );

@@ -36,6 +36,7 @@ from app.core.schemas import (
 )
 from app.core.ws_manager import telemetry_manager
 from app.core.infra_router import router as infra_router
+from app.core.deploy_router import router as deploy_router
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +91,7 @@ app.add_middleware(
 )
 
 app.include_router(infra_router)
+app.include_router(deploy_router)
 @app.get("/api/v1/health")
 def health_check():
     """Probe PostgreSQL `nexus_metadata` connectivity and return service health."""
