@@ -24,7 +24,7 @@ import { nexusApi, apiClient, extractApiError } from '../services/nexusApi';
 import type { JobStreamHandle } from '../services/nexusApi';
 
 /** Top-level navigation tabs corresponding to each migration workflow stage. */
-export type ActiveTab = 'overview' | 'setup' | 'pipeline' | 'ir_graph' | 'c2_guardrails' | 'audit';
+export type ActiveTab = 'overview' | 'setup' | 'pipeline' | 'ir_graph' | 'c2_guardrails' | 'audit' | 'deploy';
 
 /** Supported UI color themes persisted in localStorage. */
 export type ThemeMode = 'dark' | 'light';
