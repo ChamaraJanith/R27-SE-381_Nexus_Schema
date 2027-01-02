@@ -4,7 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, AlertCircle, X, Play, Square, Server, Wrench } from 'lucide-react';
+import { RefreshCw, AlertCircle, X, Play, Square, Server, Wrench, Loader2 } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
 import { splitErrorDetail } from '../../services/nexusApi';
 import { VmEngineDrawer } from '../VmEngineDrawer';
@@ -18,6 +18,7 @@ export function TopHeader() {
     const [isEnvDrawerOpen, setIsEnvDrawerOpen] = useState(false);
     const [venvSummary, setVenvSummary] = useState<VenvStatusSummary | null>(null);
     const [startingBackend, setStartingBackend] = useState(false);
+    const [startElapsedSec, setStartElapsedSec] = useState(0);
     const [stoppingBackend, setStoppingBackend] = useState(false);
     const backendOnline = useNexusStore((s) => s.backendOnline);
     const apiServerRunning = useNexusStore((s) => s.apiServerRunning);
@@ -34,7 +35,9 @@ export function TopHeader() {
 
     const handleStartBackend = async () => {
         if (startingBackend) return;
+        setStartElapsedSec(0);
         setStartingBackend(true);
+        clearError();
         try {
             const res = await fetch('/__dev/start-backend', { method: 'POST' });
             if (!res.ok) {
@@ -45,13 +48,18 @@ export function TopHeader() {
                 );
                 return;
             }
-            // Poll while Uvicorn boots (up to ~10s to cover the 5s DB connect timeout when VM is off).
-            for (let i = 0; i < 12; i += 1) {
-                await new Promise((r) => setTimeout(r, 800));
+            // Poll while Uvicorn boots (up to ~30s to cover cold Python imports and the 5s DB connect timeout when VM is off).
+            for (let i = 0; i < 30; i += 1) {
+                await new Promise((r) => setTimeout(r, 1000));
                 await pingBackend();
                 if (useNexusStore.getState().apiServerRunning) {
                     break;
                 }
+            }
+            if (!useNexusStore.getState().apiServerRunning) {
+                setApiError(
+                    'Backend process was launched, but FastAPI (localhost:8000) has not responded yet. Wait a moment and click the status badge to refresh, or check backend/uvicorn.dev.log.'
+                );
             }
         } catch (err: unknown) {
             setApiError(
@@ -61,6 +69,7 @@ export function TopHeader() {
             );
         } finally {
             setStartingBackend(false);
+            setStartElapsedSec(0);
         }
     };
 
@@ -95,6 +104,15 @@ export function TopHeader() {
     useEffect(() => {
         void pingBackend();
     }, [pingBackend]);
+
+    // Tick an elapsed-seconds counter while the backend startup wait banner is shown.
+    useEffect(() => {
+        if (!startingBackend) return;
+        const timer = window.setInterval(() => {
+            setStartElapsedSec((prev) => prev + 1);
+        }, 1000);
+        return () => window.clearInterval(timer);
+    }, [startingBackend]);
 
     // In local dev mode, probe backend/.venv sync status once so the header indicator stays accurate.
     useEffect(() => {
@@ -289,10 +307,18 @@ export function TopHeader() {
                                 type="button"
                                 onClick={() => void handleStartBackend()}
                                 disabled={startingBackend}
-                                className="rounded-lg border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                                title="Launch local FastAPI Uvicorn server from Vite dev mode"
+                                className="rounded-lg border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-wait"
+                                title={
+                                    startingBackend
+                                        ? 'Starting local FastAPI Uvicorn server — please wait...'
+                                        : 'Launch local FastAPI Uvicorn server from Vite dev mode'
+                                }
                             >
-                                <Play className="w-3 h-3" />
+                                {startingBackend ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                    <Play className="w-3 h-3" />
+                                )}
                                 {startingBackend ? 'Starting Backend...' : 'Start Backend'}
                             </button>
                         )
@@ -327,8 +353,27 @@ export function TopHeader() {
                 </div>
             </header>
 
+            {/* Startup wait-up banner while FastAPI Uvicorn boots */}
+            {startingBackend && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="relative z-40 bg-sky-50 dark:bg-sky-950/80 border-b border-sky-200 dark:border-sky-800/70 px-6 py-2.5 flex items-center justify-between gap-4 text-xs text-sky-900 dark:text-sky-100"
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Loader2 className="w-4 h-4 text-sky-600 dark:text-sky-400 animate-spin shrink-0" />
+                        <p className="font-medium">
+                            Starting local FastAPI backend server — please wait, this can take 10–30 seconds on first launch. You don&apos;t need to click Start Backend again.
+                        </p>
+                    </div>
+                    <span className="font-mono text-[11px] text-sky-700 dark:text-sky-300 shrink-0">
+                        {startElapsedSec}s
+                    </span>
+                </div>
+            )}
+
             {/* Global dismissible error banner: plain-English reason first, technical error log below */}
-            {apiError && (() => {
+            {!startingBackend && apiError && (() => {
                 const { reason, rawLog } = splitErrorDetail(apiError);
                 return (
                     <div className="relative z-40 bg-rose-50 dark:bg-rose-950/80 border-b border-rose-200 dark:border-rose-800/70 px-6 py-2.5 flex items-start justify-between gap-4 text-xs text-rose-800 dark:text-rose-100">
