@@ -22,6 +22,7 @@ from app.component2_c2.c2_agents import (
     EntityAgentProfile,
     FieldAgentDecision,
     ReflexionColumnFix,
+    profile_entity_with_agent,
     run_reflexion_agent,
 )
 from app.component2_c2.dump_loader import ForeignKeyRef, TableData
@@ -201,14 +202,27 @@ async def execute_c2_pipeline(
     privacy_mode: PrivacyMode,
     tables: list[TableData],
     profiles: list[TableProfile],
-    agent_profiles: dict[str, EntityAgentProfile],
+    agent_profiles: dict[str, EntityAgentProfile] | None = None,
+    target_engine: str | None = None,
+    target_blueprint: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], Path, dict[str, Any]]:
     """
     Execute Component 2 rules across all rows of all tables, run bounded Reflexion
     on repairable quarantine patterns, persist quarantine records, save output JSON,
     and compute real semantic preservation & PII leakage metrics.
     """
-    c2_rules = _build_rules_payload(profiles, agent_profiles)
+    resolved_agent_profiles: dict[str, EntityAgentProfile] = dict(agent_profiles or {})
+    prof_by_name = {p.table_name: p for p in profiles}
+    for tbl in tables:
+        if tbl.name not in resolved_agent_profiles and tbl.name in prof_by_name:
+            plan, _ = await profile_entity_with_agent(
+                privacy_mode=privacy_mode,
+                profile=prof_by_name[tbl.name],
+            )
+            resolved_agent_profiles[tbl.name] = plan
+
+    is_cassandra_target = bool(target_engine and "cassandra" in target_engine.lower())
+    c2_rules = _build_rules_payload(profiles, resolved_agent_profiles)
 
     # Index source primary keys for referential integrity checking
     source_pks: dict[tuple[str, str], set[str]] = {}
@@ -225,7 +239,7 @@ async def execute_c2_pipeline(
     for tbl in tables:
         combined = list(tbl.explicit_fks)
         existing = {(f.source_column, f.target_table, f.target_column) for f in combined}
-        for inf in agent_profiles[tbl.name].inferred_fks:
+        for inf in resolved_agent_profiles[tbl.name].inferred_fks:
             key = (inf.source_column, inf.target_entity, inf.target_column)
             if inf.confidence >= 0.65 and key not in existing:
                 combined.append(ForeignKeyRef(*key))
@@ -242,7 +256,7 @@ async def execute_c2_pipeline(
     masked_columns: dict[tuple[str, str], str] = {}
 
     for tbl in tables:
-        plan = agent_profiles[tbl.name]
+        plan = resolved_agent_profiles[tbl.name]
         dec_map: dict[str, FieldAgentDecision] = {d.column_name: d for d in plan.field_decisions}
         tbl_fks = fk_map[tbl.name]
 
@@ -455,12 +469,28 @@ async def execute_c2_pipeline(
         for e in quarantined
     ]
 
+    # For Cassandra targets, omit NULL/sentinel keys (UNSET) to prevent tombstones.
+    cassandra_unset_count = 0
+    if is_cassandra_target:
+        for docs in migrated_docs.values():
+            for doc in docs:
+                null_keys = [k for k, v in doc.items() if v is None]
+                for k in null_keys:
+                    del doc[k]
+                cassandra_unset_count += len(null_keys)
+
     # Save transformed output artifact locally
     _OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     output_path = _OUTPUT_DIR / f"{job_id}_migrated.json"
     output_path.write_text(
         json.dumps(
-            {"job_id": job_id, "collections": migrated_docs, "unhandled": unhandled_docs},
+            {
+                "job_id": job_id,
+                "target_engine": target_engine,
+                "target_blueprint": target_blueprint,
+                "collections": migrated_docs,
+                "unhandled": unhandled_docs,
+            },
             ensure_ascii=False,
             indent=2,
             default=str,
@@ -509,13 +539,17 @@ async def execute_c2_pipeline(
                     verified_cells += 1
     round_trip = round((verified_cells / checked_cells) * 100.0, 2) if checked_cells else 100.0
 
-    # Compute explicit null count strictly from final migrated documents (0 gap vs output JSON).
-    tombstones_omitted = sum(
-        1
-        for docs in migrated_docs.values()
-        for doc in docs
-        for val in doc.values()
-        if val is None
+    # Compute explicit null count (or UNSET omissions for Cassandra) strictly from final migrated docs.
+    tombstones_omitted = (
+        cassandra_unset_count
+        if is_cassandra_target
+        else sum(
+            1
+            for docs in migrated_docs.values()
+            for doc in docs
+            for val in doc.values()
+            if val is None
+        )
     )
 
     pii_leakage = round((pii_leaked / pii_checked) * 100.0, 2) if pii_checked else 0.0

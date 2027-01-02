@@ -6,6 +6,7 @@
 
 import { CheckCircle2, RefreshCw, Terminal, XCircle } from 'lucide-react';
 import { useNexusStore } from '../../store/useNexusStore';
+import { ComponentLlmStatus } from './ComponentLlmStatus';
 
 /** Displays stage progression cards and the live agent telemetry log console. */
 export function LivePipeline() {
@@ -46,6 +47,8 @@ export function LivePipeline() {
 
     return (
         <div className="space-y-6">
+            <ComponentLlmStatus />
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {stages.map((st) => {
                     // Derive mutually exclusive stage visuals from explicit `jobStatus` and `activeStage`.

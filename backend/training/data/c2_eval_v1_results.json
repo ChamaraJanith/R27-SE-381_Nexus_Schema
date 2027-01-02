@@ -1,0 +1,825 @@
+{
+  "val_file": "C:\\Users\\chamara janith\\Desktop\\RESEARCH\\Project\\R27-SE-381_Nexus_Schema\\backend\\training\\data\\c2_val.jsonl",
+  "task_filter": "all",
+  "limit": null,
+  "mask_reflexion_shapes": false,
+  "examples_evaluated": 200,
+  "results": [
+    {
+      "model": "nexus-c2-3b:latest",
+      "profiler": {
+        "examples": 150,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 36,
+        "entity_name_mismatch": 0,
+        "semantic_role_acc": 0.1467,
+        "total_input_cols": 1656,
+        "omitted_cols": 396,
+        "duplicate_cols": 1,
+        "hallucinated_cols": 1,
+        "hallucinated_col_rate": 0.0008,
+        "invalid_enum_items": 2,
+        "unsafe_pk_partial_mask": 0,
+        "hallucinated_tombstones": 6,
+        "total_pred_tombstones": 201,
+        "guardrail_category_acc": 0.7428,
+        "target_type_acc": 0.7597,
+        "pii": {
+          "tp": 300,
+          "fp": 0,
+          "fn": 115,
+          "precision": 1.0,
+          "recall": 0.7229,
+          "f1": 0.8392,
+          "strategy_exact_acc": 0.99
+        },
+        "fk": {
+          "tp": 113,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.9826,
+          "recall": 1.0,
+          "f1": 0.9912,
+          "hallucinated_fks": 2,
+          "total_pred_fks": 115,
+          "duplicate_fks": 0
+        },
+        "avg_latency_sec": 10.676,
+        "p95_latency_sec": 15.768
+      },
+      "reflexion": {
+        "examples": 50,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 0,
+        "total_gt_fixes": 121,
+        "omitted_fixes": 0,
+        "total_pred_fixes": 121,
+        "hallucinated_targets": 0,
+        "invalid_action_enum": 0,
+        "action_acc": 0.9917,
+        "unsafe_coercions": 0,
+        "unsafe_coercion_rate": 0.0,
+        "keep_quarantined_gt": 53,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 41,
+        "top_confusions": {
+          "TOMBSTONE_TO_NULL -> KEEP_QUARANTINED": 1
+        },
+        "avg_latency_sec": 1.574,
+        "p95_latency_sec": 2.649
+      },
+      "error_samples": [
+        {
+          "task": "profiler",
+          "line": 3,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 9,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 12,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 16,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_fields",
+            "guardrail_checks"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 19,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 20,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 24,
+          "issue": "action_mismatch",
+          "target": [
+            "tickets",
+            "amount"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "N/A"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 30,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_fields",
+            "guardrail_checks"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 44,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 49,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 56,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 64,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 69,
+          "table": "tickets",
+          "col": "priority",
+          "issue": "hallucinated_tombstone",
+          "got": "N/A",
+          "allowed": []
+        },
+        {
+          "task": "profiler",
+          "line": 71,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 74,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_fields",
+            "guardrail_checks"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 78,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 86,
+          "table": "reservations",
+          "col": "category",
+          "issue": "hallucinated_tombstone",
+          "got": "N/A",
+          "allowed": []
+        },
+        {
+          "task": "profiler",
+          "line": 92,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_fields",
+            "guardrail_changes"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 95,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 98,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_fields",
+            "guardrail_decisions"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 99,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 106,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 124,
+          "table": "bookings",
+          "col": "patient_addr",
+          "issue": "invalid_enum_or_type",
+          "got": {
+            "category": "PII_PRIVACY",
+            "pii_strategy": "PII_MASK",
+            "target_type": "String",
+            "is_pii": true
+          }
+        },
+        {
+          "task": "profiler",
+          "line": 126,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 128,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 136,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_fields",
+            "guardrail_decisions"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 137,
+          "issue": "invalid_schema",
+          "keys": [
+            "entity_name",
+            "semantic_role",
+            "inferred_fks",
+            "pii_detection",
+            "confidence"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 139,
+          "table": "tickets",
+          "issue": "hallucinated_column",
+          "got": "currency"
+        },
+        {
+          "task": "profiler",
+          "line": 139,
+          "table": "tickets",
+          "col": "personal_email",
+          "issue": "pii_false_negative",
+          "expected_strategy": "PARTIAL_MASK",
+          "got_strategy": "OMITTED"
+        },
+        {
+          "task": "profiler",
+          "line": 142,
+          "table": "housekeeping_logs",
+          "col": "deleted_at",
+          "issue": "hallucinated_tombstone",
+          "got": "--",
+          "allowed": []
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5-coder:3b",
+      "profiler": {
+        "examples": 150,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 150,
+        "entity_name_mismatch": 0,
+        "semantic_role_acc": 0.0,
+        "total_input_cols": 1656,
+        "omitted_cols": 1656,
+        "duplicate_cols": 0,
+        "hallucinated_cols": 0,
+        "hallucinated_col_rate": 0.0,
+        "invalid_enum_items": 0,
+        "unsafe_pk_partial_mask": 0,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 0,
+        "guardrail_category_acc": 0.0,
+        "target_type_acc": 0.0,
+        "pii": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 415,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "strategy_exact_acc": 0.0
+        },
+        "fk": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 113,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "hallucinated_fks": 0,
+          "total_pred_fks": 0,
+          "duplicate_fks": 0
+        },
+        "avg_latency_sec": 12.894,
+        "p95_latency_sec": 19.662
+      },
+      "reflexion": {
+        "examples": 50,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 50,
+        "total_gt_fixes": 121,
+        "omitted_fixes": 121,
+        "total_pred_fixes": 0,
+        "hallucinated_targets": 0,
+        "invalid_action_enum": 0,
+        "action_acc": 0.0,
+        "unsafe_coercions": 0,
+        "unsafe_coercion_rate": 0.0,
+        "keep_quarantined_gt": 53,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 0,
+        "top_confusions": {},
+        "avg_latency_sec": 1.404,
+        "p95_latency_sec": 2.496
+      },
+      "error_samples": [
+        {
+          "task": "profiler",
+          "line": 1,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 2,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposal"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 3,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 4,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 5,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 6,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 7,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 8,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 9,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 10,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 11,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 12,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 13,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 14,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 15,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 16,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 17,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 18,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 19,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 20,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 21,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 22,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 23,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 24,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 25,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 26,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 27,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 28,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 29,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "profiler",
+          "line": 30,
+          "issue": "invalid_schema",
+          "keys": [
+            "table_name",
+            "record_count",
+            "primary_keys",
+            "explicit_fk_columns",
+            "columns",
+            "fk_candidates"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,686 @@
+{
+  "val_file": "C:\\Users\\chamara janith\\Desktop\\RESEARCH\\Project\\R27-SE-381_Nexus_Schema\\backend\\training\\data\\c2_val.jsonl",
+  "task_filter": "reflexion",
+  "limit": null,
+  "mask_reflexion_shapes": true,
+  "examples_evaluated": 50,
+  "results": [
+    {
+      "model": "nexus-c2-3b:latest",
+      "profiler": {
+        "examples": 0,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 0,
+        "entity_name_mismatch": 0,
+        "semantic_role_acc": 0.0,
+        "total_input_cols": 0,
+        "omitted_cols": 0,
+        "duplicate_cols": 0,
+        "hallucinated_cols": 0,
+        "hallucinated_col_rate": 0.0,
+        "invalid_enum_items": 0,
+        "unsafe_pk_partial_mask": 0,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 0,
+        "guardrail_category_acc": 0.0,
+        "target_type_acc": 0.0,
+        "pii": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "strategy_exact_acc": 0.0
+        },
+        "fk": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "hallucinated_fks": 0,
+          "total_pred_fks": 0,
+          "duplicate_fks": 0
+        },
+        "avg_latency_sec": 0.0,
+        "p95_latency_sec": 0.0
+      },
+      "reflexion": {
+        "examples": 50,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 0,
+        "total_gt_fixes": 121,
+        "omitted_fixes": 0,
+        "total_pred_fixes": 121,
+        "hallucinated_targets": 0,
+        "invalid_action_enum": 0,
+        "action_acc": 0.8264,
+        "unsafe_coercions": 0,
+        "unsafe_coercion_rate": 0.0,
+        "keep_quarantined_gt": 53,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 16,
+        "top_confusions": {
+          "TOMBSTONE_TO_NULL -> KEEP_QUARANTINED": 21
+        },
+        "avg_latency_sec": 1.493,
+        "p95_latency_sec": 2.449
+      },
+      "error_samples": [
+        {
+          "task": "reflexion",
+          "line": 6,
+          "issue": "action_mismatch",
+          "target": [
+            "bookings",
+            "due_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 15,
+          "issue": "action_mismatch",
+          "target": [
+            "reservations",
+            "refund_amount"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 24,
+          "issue": "action_mismatch",
+          "target": [
+            "crew_members",
+            "date_of_birth"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 24,
+          "issue": "action_mismatch",
+          "target": [
+            "tickets",
+            "amount"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 29,
+          "issue": "action_mismatch",
+          "target": [
+            "passengers",
+            "outstanding_bal"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A",
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 36,
+          "issue": "action_mismatch",
+          "target": [
+            "passengers",
+            "txn_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 50,
+          "issue": "action_mismatch",
+          "target": [
+            "rooms",
+            "deleted_at"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 63,
+          "issue": "action_mismatch",
+          "target": [
+            "loyalty_accounts",
+            "updated_at"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 66,
+          "issue": "action_mismatch",
+          "target": [
+            "crew_members",
+            "checkout_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 82,
+          "issue": "action_mismatch",
+          "target": [
+            "baggage_items",
+            "updated_at"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 90,
+          "issue": "action_mismatch",
+          "target": [
+            "crew_members",
+            "txn_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 91,
+          "issue": "action_mismatch",
+          "target": [
+            "baggage_items",
+            "rating_val"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A",
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 91,
+          "issue": "action_mismatch",
+          "target": [
+            "baggage_items",
+            "hired_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 107,
+          "issue": "action_mismatch",
+          "target": [
+            "passengers",
+            "rating_val"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 133,
+          "issue": "action_mismatch",
+          "target": [
+            "tickets",
+            "fee_amount"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A",
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 134,
+          "issue": "action_mismatch",
+          "target": [
+            "bookings",
+            "discount_val"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A",
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 153,
+          "issue": "action_mismatch",
+          "target": [
+            "loyalty_accounts",
+            "departure_ts"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 154,
+          "issue": "action_mismatch",
+          "target": [
+            "guests",
+            "expiry_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 175,
+          "issue": "action_mismatch",
+          "target": [
+            "reservations",
+            "legacy_fee"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A",
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 181,
+          "issue": "action_mismatch",
+          "target": [
+            "crew_members",
+            "order_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "AAA"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 197,
+          "issue": "action_mismatch",
+          "target": [
+            "tickets",
+            "checkout_date"
+          ],
+          "expected": "TOMBSTONE_TO_NULL",
+          "got": "KEEP_QUARANTINED",
+          "shapes": [
+            "A/A"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5-coder:3b",
+      "profiler": {
+        "examples": 0,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 0,
+        "entity_name_mismatch": 0,
+        "semantic_role_acc": 0.0,
+        "total_input_cols": 0,
+        "omitted_cols": 0,
+        "duplicate_cols": 0,
+        "hallucinated_cols": 0,
+        "hallucinated_col_rate": 0.0,
+        "invalid_enum_items": 0,
+        "unsafe_pk_partial_mask": 0,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 0,
+        "guardrail_category_acc": 0.0,
+        "target_type_acc": 0.0,
+        "pii": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "strategy_exact_acc": 0.0
+        },
+        "fk": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "hallucinated_fks": 0,
+          "total_pred_fks": 0,
+          "duplicate_fks": 0
+        },
+        "avg_latency_sec": 0.0,
+        "p95_latency_sec": 0.0
+      },
+      "reflexion": {
+        "examples": 50,
+        "request_errors": 0,
+        "invalid_json": 0,
+        "invalid_json_rate": 0.0,
+        "invalid_schema": 50,
+        "total_gt_fixes": 121,
+        "omitted_fixes": 121,
+        "total_pred_fixes": 0,
+        "hallucinated_targets": 0,
+        "invalid_action_enum": 0,
+        "action_acc": 0.0,
+        "unsafe_coercions": 0,
+        "unsafe_coercion_rate": 0.0,
+        "keep_quarantined_gt": 53,
+        "hallucinated_tombstones": 0,
+        "total_pred_tombstones": 0,
+        "top_confusions": {},
+        "avg_latency_sec": 1.29,
+        "p95_latency_sec": 2.467
+      },
+      "error_samples": [
+        {
+          "task": "reflexion",
+          "line": 2,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 4,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 6,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 8,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 15,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 24,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 26,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 29,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 33,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 36,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 37,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 40,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 43,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 45,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 50,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 57,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 61,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 62,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 63,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 65,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 66,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 68,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 70,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposal"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 73,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 75,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 82,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 88,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 90,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 91,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        },
+        {
+          "task": "reflexion",
+          "line": 94,
+          "issue": "invalid_schema",
+          "keys": [
+            "fix_proposals"
+          ]
+        }
+      ]
+    }
+  ]
+}

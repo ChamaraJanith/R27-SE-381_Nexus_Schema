@@ -1,13 +1,13 @@
 """
 Control-plane LLM factory and structured-output invoker.
-Routes requests to local Ollama (PDPA/GDPR safe) or Cloud LLMs (Gemini/OpenAI)
-with `temperature=0.0` for deterministic schema reasoning.
+Routes requests per component (C1/C2/C3/C4) to local Ollama (PDPA/GDPR safe)
+or Cloud LLMs (Gemini/OpenAI) with `temperature=0.0` for deterministic schema reasoning.
 """
 
 from __future__ import annotations
 
-import os
-from typing import TypeVar
+from typing import Literal, TypeVar
+import httpx
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -19,16 +19,29 @@ from app.core.config import settings
 from app.core.schemas import PrivacyMode
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
+ComponentId = Literal["C1", "C2", "C3", "C4"]
 
 
-def get_control_plane_llm(privacy_mode: PrivacyMode) -> BaseChatModel:
-    """Instantiate the deterministic chat model matching the job's privacy policy."""
+def _resolve_ollama_target(component: ComponentId) -> tuple[str, str]:
+    """Resolve component-specific Ollama endpoint & model, falling back to shared defaults."""
+    key = component.lower()
+    base_url = getattr(settings, f"{key}_ollama_base_url", "").strip() or settings.ollama_base_url
+    model_name = getattr(settings, f"{key}_ollama_model_name", "").strip() or settings.ollama_model_name
+    return base_url, model_name
+
+
+def get_control_plane_llm(
+    privacy_mode: PrivacyMode,
+    component: ComponentId = "C2",
+) -> BaseChatModel:
+    """Instantiate the deterministic chat model matching the job's privacy policy and component."""
     if privacy_mode == "LOCAL_OLLAMA":
+        base_url, model_name = _resolve_ollama_target(component)
         return ChatOllama(
-            base_url=settings.ollama_base_url,
-            model=settings.ollama_model_name,
+            base_url=base_url,
+            model=model_name,
             temperature=0.0,
-            num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "4096")),
+            num_ctx=settings.ollama_num_ctx,
             format="json",
         )
 
@@ -57,12 +70,13 @@ async def invoke_structured_agent(
     user_payload: str,
     response_schema: type[SchemaT],
     max_retries: int = 2,
+    component: ComponentId = "C2",
 ) -> SchemaT:
     """
     Invoke the control-plane LLM bound to a strict Pydantic `response_schema`,
     feeding validation errors back to the model for bounded self-correction.
     """
-    llm = get_control_plane_llm(privacy_mode)
+    llm = get_control_plane_llm(privacy_mode, component=component)
     structured_llm = llm.with_structured_output(response_schema)
 
     messages = [
@@ -77,6 +91,11 @@ async def invoke_structured_agent(
             if isinstance(result, response_schema):
                 return result
             return response_schema.model_validate(result)
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            base_url, model_name = _resolve_ollama_target(component)
+            raise RuntimeError(
+                f"Component {component} LLM endpoint unreachable ({model_name} @ {base_url}): {exc}"
+            ) from exc
         except Exception as exc:
             last_error = exc
             if attempt < max_retries:
@@ -90,5 +109,5 @@ async def invoke_structured_agent(
                 )
 
     raise RuntimeError(
-        f"Control plane LLM failed structured validation after {max_retries + 1} attempts: {last_error}"
+        f"Component {component} LLM failed structured validation after {max_retries + 1} attempts: {last_error}"
     )

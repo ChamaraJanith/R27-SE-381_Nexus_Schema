@@ -5,16 +5,16 @@ NEXUS pipeline (`C1 -> C3 -> C2` for SQL-to-NoSQL, `C1 -> C4 -> C2` for NoSQL-to
 
 from __future__ import annotations
 
-import os
 from typing import Any, Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.component2_c2.c2_agents import EntityAgentProfile, profile_entity_with_agent
 from app.component2_c2.c2_executor import execute_c2_pipeline
-from app.component2_c2.dump_loader import TableData, load_offline_dataset
+from app.component2_c2.dump_loader import load_offline_dataset
 from app.component2_c2.universal_profiler import TableProfile, profile_dataset
 from app.core.config import settings
 from app.core.database import MigrationJobModel, SessionLocal
+from app.core.llm_router import _resolve_ollama_target
 from app.core.schemas import (
     IrEntityNode,
     IrGraphPayload,
@@ -57,6 +57,13 @@ def _update_job_record(job_id: str, **fields: Any) -> None:
         db.close()
 
 
+def _model_label(privacy_mode: str, component: Literal["C1", "C2", "C3", "C4"]) -> str:
+    if privacy_mode == "LOCAL_OLLAMA":
+        _, model_name = _resolve_ollama_target(component)
+        return model_name
+    return settings.cloud_llm_provider
+
+
 async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
     """Component 1 stage (or swappable Universal Agent bootstrap while C1 is built)."""
     job_id = state["job_id"]
@@ -67,7 +74,7 @@ async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
         if state["direction"] == "SQL_TO_NOSQL"
         else state["nosql_engine"]
     )
-    c1_mode = os.getenv("C1_MODE", "agent_bootstrap").strip().lower()
+    c1_mode = settings.c1_mode
 
     await telemetry_manager.emit_log(
         job_id,
@@ -77,14 +84,30 @@ async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
         f"Mode [{c1_mode}] initialized {state['ingestion_mode']} for {source_engine}.",
     )
 
+    if c1_mode == "real":
+        # Lazy import so server startup never fails before Component 1 is merged.
+        from app.component1_ir.service import run_c1_introspect  # type: ignore[import-not-found]
+
+        ir_graph, tables, profiles = await run_c1_introspect(
+            job_id=job_id,
+            ingestion_mode=state["ingestion_mode"],
+            source_endpoint=state["source_endpoint"],
+            privacy_mode=state["privacy_mode"],
+        )
+        _JOB_CACHE[job_id] = {"tables": tables, "profiles": profiles, "agent_profiles": {}}
+        _update_job_record(job_id, ir_graph_json=ir_graph)
+        await telemetry_manager.emit_log(
+            job_id,
+            "C1",
+            "IR_Synthesizer",
+            "VERIFIED",
+            f"Component 1 produced IR Graph ({len(ir_graph.get('entities', []))} entities, {len(ir_graph.get('edges', []))} edges).",
+        )
+        return {"ir_graph": ir_graph}
+
     if state["ingestion_mode"] != "OFFLINE_DUMP":
         raise NotImplementedError(
-            "LIVE_URI connector is not wired yet; switch Tab 1 to OFFLINE_DUMP."
-        )
-
-    if c1_mode == "real":
-        raise RuntimeError(
-            "C1_MODE=real requires app.component1_ir implementation from Component 1."
+            "LIVE_URI connector requires C1_MODE=real; switch Tab 1 to OFFLINE_DUMP."
         )
 
     resolved_path, tables = load_offline_dataset(state["source_endpoint"])
@@ -103,6 +126,7 @@ async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
     edges: list[IrRelationshipEdge] = []
     edge_idx = 1
     fallback_count = 0
+    c1_model = _model_label(state["privacy_mode"], "C1")
 
     for tbl, prof in zip(tables, profiles):
         await telemetry_manager.emit_log(
@@ -110,7 +134,7 @@ async def node_c1_introspect(state: PipelineState) -> dict[str, Any]:
             "C1",
             "UniversalAgent",
             "INFO",
-            f"Profiling '{tbl.name}' ({prof.record_count} rows, {len(prof.columns)} cols) via {settings.ollama_model_name if state['privacy_mode'] == 'LOCAL_OLLAMA' else settings.cloud_llm_provider}...",
+            f"Profiling '{tbl.name}' ({prof.record_count} rows, {len(prof.columns)} cols) via {c1_model}...",
         )
         plan, used_fallback = await profile_entity_with_agent(
             privacy_mode=state["privacy_mode"],  # type: ignore[arg-type]
@@ -203,22 +227,49 @@ async def node_c3_plan_nosql(state: PipelineState) -> dict[str, Any]:
     """Component 3 stage (Forward): synthesize query-aware NoSQL target schema plan."""
     job_id = state["job_id"]
     _update_job_record(job_id, status="RUNNING_C3_C4")
+    ctx = _JOB_CACHE.get(job_id, {})
 
-    entities = state["ir_graph"].get("entities", [])
-    collections = [
-        {"collection": e["name"], "strategy": "1:1_BOOTSTRAP_COLLECTION"} for e in entities
-    ]
-    await telemetry_manager.emit_log(
-        job_id,
-        "C3",
-        "NoSQL_Synthesizer",
-        "INFO",
-        f"Pass-through blueprint prepared ({len(collections)} collections) for {state['nosql_engine']}.",
-    )
-    blueprint: dict[str, Any] = {
-        "target_engine": state["nosql_engine"],
-        "collections": collections,
-    }
+    if settings.c3_mode == "real":
+        # Lazy import so server startup never fails before Component 3 is merged.
+        from app.component3_nosql.service import run_c3_synthesize  # type: ignore[import-not-found]
+
+        blueprint_obj = await run_c3_synthesize(
+            job_id=job_id,
+            target_engine=state["nosql_engine"],
+            ir_graph=state["ir_graph"],
+            profiles=ctx.get("profiles", []),
+            privacy_mode=state["privacy_mode"],
+        )
+        blueprint = blueprint_obj.model_dump()
+        c3_model = _model_label(state["privacy_mode"], "C3")
+        await telemetry_manager.emit_log(
+            job_id,
+            "C3",
+            "NoSQL_Synthesizer",
+            "VERIFIED",
+            f"Component 3 ({c3_model}) synthesized {len(blueprint.get('collections', []))} collection plan(s) for {state['nosql_engine']}.",
+        )
+    else:
+        entities = state["ir_graph"].get("entities", [])
+        blueprint = {
+            "target_engine": state["nosql_engine"],
+            "collections": [
+                {
+                    "collection_name": e["name"],
+                    "strategy": "REFERENCE",
+                    "root_entity": e["name"],
+                }
+                for e in entities
+            ],
+        }
+        await telemetry_manager.emit_log(
+            job_id,
+            "C3",
+            "NoSQL_Synthesizer",
+            "INFO",
+            f"Bootstrap blueprint prepared ({len(blueprint['collections'])} collections) for {state['nosql_engine']}.",
+        )
+
     return {"target_blueprint": blueprint}
 
 
@@ -226,15 +277,38 @@ async def node_c4_plan_sql(state: PipelineState) -> dict[str, Any]:
     """Component 4 stage (Reverse): reconstruct normalized 3NF relational DDL plan."""
     job_id = state["job_id"]
     _update_job_record(job_id, status="RUNNING_C3_C4")
+    ctx = _JOB_CACHE.get(job_id, {})
 
-    await telemetry_manager.emit_log(
-        job_id,
-        "C4",
-        "QTRR_Reconstructor",
-        "INFO",
-        f"Pass-through blueprint prepared for {state['sql_engine']}.",
-    )
-    blueprint: dict[str, Any] = {"target_engine": state["sql_engine"], "tables": []}
+    if settings.c4_mode == "real":
+        # Lazy import so server startup never fails before Component 4 is merged.
+        from app.component4_sql.service import run_c4_reconstruct  # type: ignore[import-not-found]
+
+        blueprint_obj = await run_c4_reconstruct(
+            job_id=job_id,
+            target_engine=state["sql_engine"],
+            ir_graph=state["ir_graph"],
+            profiles=ctx.get("profiles", []),
+            privacy_mode=state["privacy_mode"],
+        )
+        blueprint = blueprint_obj.model_dump()
+        c4_model = _model_label(state["privacy_mode"], "C4")
+        await telemetry_manager.emit_log(
+            job_id,
+            "C4",
+            "QTRR_Reconstructor",
+            "VERIFIED",
+            f"Component 4 ({c4_model}) reconstructed {len(blueprint.get('tables', []))} 3NF table plan(s) for {state['sql_engine']}.",
+        )
+    else:
+        blueprint = {"target_engine": state["sql_engine"], "tables": []}
+        await telemetry_manager.emit_log(
+            job_id,
+            "C4",
+            "QTRR_Reconstructor",
+            "INFO",
+            f"Bootstrap blueprint prepared for {state['sql_engine']}.",
+        )
+
     return {"target_blueprint": blueprint}
 
 
@@ -247,17 +321,18 @@ async def node_c2_execute_verify(state: PipelineState) -> dict[str, Any]:
     if not ctx:
         raise RuntimeError(f"Missing in-memory profiling context for job '{job_id}'.")
 
-    model_label = (
-        settings.ollama_model_name
-        if state["privacy_mode"] == "LOCAL_OLLAMA"
-        else settings.cloud_llm_provider
+    target_engine = (
+        state["nosql_engine"]
+        if state["direction"] == "SQL_TO_NOSQL"
+        else state["sql_engine"]
     )
+    model_label = _model_label(state["privacy_mode"], "C2")
     await telemetry_manager.emit_log(
         job_id,
         "C2",
         "Profiler_Planner",
         "GUARDRAIL",
-        f"Privacy mode [{state['privacy_mode']}] ({model_label}) executing type consensus, precision & PII masking rules.",
+        f"Privacy mode [{state['privacy_mode']}] ({model_label}) executing type consensus, precision & PII masking rules for {target_engine}.",
     )
 
     c2_rules, audit_report, output_path, meta = await execute_c2_pipeline(
@@ -265,7 +340,9 @@ async def node_c2_execute_verify(state: PipelineState) -> dict[str, Any]:
         privacy_mode=state["privacy_mode"],  # type: ignore[arg-type]
         tables=ctx["tables"],
         profiles=ctx["profiles"],
-        agent_profiles=ctx["agent_profiles"],
+        agent_profiles=ctx.get("agent_profiles", {}),
+        target_engine=target_engine,
+        target_blueprint=state.get("target_blueprint"),
     )
 
     if audit_report["reflexion_retries"] > 0:

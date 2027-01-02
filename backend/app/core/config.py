@@ -14,8 +14,28 @@ class Settings(BaseSettings):
         "postgresql+psycopg://postgres:postgres@100.89.18.35:5432/nexus_metadata"
     )
 
-    ollama_base_url: str = "http://100.89.18.35:11434"
-    ollama_model_name: str = "qwen2.5-coder:7b"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model_name: str = "nexus-c2-3b"
+    ollama_num_ctx: int = 4096
+
+    # Feature flags: switch to "real" once each teammate's component service is ready
+    c1_mode: Literal["agent_bootstrap", "real"] = "agent_bootstrap"
+    c3_mode: Literal["bootstrap", "real"] = "bootstrap"
+    c4_mode: Literal["bootstrap", "real"] = "bootstrap"
+
+    # Per-component Ollama overrides (empty falls back to ollama_base_url / ollama_model_name)
+    c1_ollama_base_url: str = ""
+    c1_ollama_model_name: str = ""
+    c2_ollama_base_url: str = ""
+    c2_ollama_model_name: str = ""
+    c3_ollama_base_url: str = ""
+    c3_ollama_model_name: str = ""
+    c4_ollama_base_url: str = ""
+    c4_ollama_model_name: str = ""
+
+    c2_strict_llm: bool = True
+    ff1_master_key: str = ""
+    ff1_tweak: str = ""
 
     cloud_llm_provider: Literal["gemini", "openai"] = "gemini"
     gemini_api_key: str = ""
