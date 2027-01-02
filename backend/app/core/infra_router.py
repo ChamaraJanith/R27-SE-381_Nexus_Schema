@@ -1,15 +1,18 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 import getpass
+import importlib.util
 import logging
 import socket
 from typing import Literal
+import httpx
 import paramiko
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import delete, select
 from app.core.config import settings
 from app.core.database import SessionLocal, VmActiveSessionModel, init_metadata_db
+from app.core.llm_router import ComponentId, _resolve_ollama_target
 from app.core.azure_vm_service import (
     clear_cached_token,
     get_azure_vm_status,
@@ -671,3 +674,88 @@ async def get_vm_uptime() -> VmUptimeResponse:
         return VmUptimeResponse(**data)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+class ComponentLlmStatusItem(BaseModel):
+    """Plug-in and reachability status for a single NEXUS component LLM."""
+    component: ComponentId
+    label: str
+    mode: str
+    module_present: bool
+    plugged_in: bool
+    base_url: str
+    model_name: str
+    endpoint_reachable: bool
+    model_installed: bool
+
+
+class AllComponentsLlmStatusResponse(BaseModel):
+    """Live plug-in & Ollama readiness matrix for C1, C2, C3, and C4."""
+    components: list[ComponentLlmStatusItem]
+
+
+def _module_exists(dotted_path: str) -> bool:
+    try:
+        return importlib.util.find_spec(dotted_path) is not None
+    except Exception:
+        return False
+
+
+async def _probe_ollama_tags(base_url: str) -> tuple[bool, set[str]]:
+    url = f"{base_url.rstrip('/')}/api/tags"
+    try:
+        async with httpx.AsyncClient(timeout=1.5) as client:
+            resp = await client.get(url)
+        if resp.status_code != 200:
+            return False, set()
+        data = resp.json()
+        names: set[str] = set()
+        for model in data.get("models", []):
+            raw_name = str(model.get("name", "")).strip()
+            if raw_name:
+                names.add(raw_name)
+                names.add(raw_name.split(":", 1)[0])
+        return True, names
+    except Exception:
+        return False, set()
+
+
+@router.get("/llm/status", response_model=AllComponentsLlmStatusResponse)
+async def get_components_llm_status() -> AllComponentsLlmStatusResponse:
+    """Inspect plug-in status and Ollama endpoint reachability for C1, C2, C3, and C4."""
+    specs: list[tuple[ComponentId, str, str, str]] = [
+        ("C1", "Introspection & IR", settings.c1_mode, "app.component1_ir.service"),
+        ("C3", "SQL → NoSQL Synthesis", settings.c3_mode, "app.component3_nosql.service"),
+        ("C4", "NoSQL → SQL Reconstruction", settings.c4_mode, "app.component4_sql.service"),
+        ("C2", "Guardrails, PII & Reflexion", "real", "app.component2_c2.c2_executor"),
+    ]
+
+    targets = {comp: _resolve_ollama_target(comp) for comp, _, _, _ in specs}
+    unique_urls = sorted({url for url, _ in targets.values()})
+    probe_results = await asyncio.gather(*(_probe_ollama_tags(u) for u in unique_urls))
+    url_map = dict(zip(unique_urls, probe_results))
+
+    items: list[ComponentLlmStatusItem] = []
+    for comp, label, mode, module_path in specs:
+        base_url, model_name = targets[comp]
+        reachable, installed_models = url_map.get(base_url, (False, set()))
+        mod_ok = _module_exists(module_path)
+        plugged = (comp == "C2" and mod_ok) or (mode == "real" and mod_ok)
+        model_ok = reachable and (
+            model_name in installed_models or f"{model_name}:latest" in installed_models
+        )
+        items.append(
+            ComponentLlmStatusItem(
+                component=comp,
+                label=label,
+                mode=mode,
+                module_present=mod_ok,
+                plugged_in=plugged,
+                base_url=base_url,
+                model_name=model_name,
+                endpoint_reachable=reachable,
+                model_installed=model_ok,
+            )
+        )
+
+    return AllComponentsLlmStatusResponse(components=items)

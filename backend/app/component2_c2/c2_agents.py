@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.component2_c2.universal_profiler import TableProfile, is_safe_sentinel
+from app.core.config import settings
 from app.core.llm_router import invoke_structured_agent
 from app.core.schemas import PiiMaskingStrategy, PrivacyMode
 
@@ -326,10 +327,11 @@ async def profile_entity_with_agent(
             user_payload=payload,
             response_schema=EntityAgentProfile,
             max_retries=2,
+            component="C2",
         )
         return _sanitize_agent_profile(profile, raw_plan), False
     except Exception:
-        if os.getenv("C2_STRICT_LLM", "true").strip().lower() == "true":
+        if settings.c2_strict_llm or os.getenv("C2_STRICT_LLM", "true").strip().lower() == "true":
             raise
         return _sanitize_agent_profile(profile, _build_statistical_fallback(profile)), True
 
@@ -352,9 +354,10 @@ async def run_reflexion_agent(
             user_payload=json.dumps({"failures": failure_summaries}, indent=2),
             response_schema=ReflexionFixProposal,
             max_retries=1,
+            component="C2",
         )
         return proposal.fixes, False
     except Exception:
-        if os.getenv("C2_STRICT_LLM", "true").strip().lower() == "true":
+        if settings.c2_strict_llm or os.getenv("C2_STRICT_LLM", "true").strip().lower() == "true":
             raise
         return [], True

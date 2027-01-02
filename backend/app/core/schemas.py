@@ -143,3 +143,46 @@ class AgentLogEntry(BaseModel):
     node: str
     level: Literal["INFO", "GUARDRAIL", "REFLEXION", "VERIFIED"]
     message: str
+
+
+class TargetFieldMapping(BaseModel):
+    """Column-to-target field mapping emitted by C3 (NoSQL) or C4 (SQL)."""
+    source_entity: str
+    source_column: str
+    target_path: str
+    target_type_hint: str = ""
+
+
+class NoSqlCollectionPlan(BaseModel):
+    """Target NoSQL collection/node/family synthesis plan emitted by Component 3."""
+    collection_name: str
+    strategy: Literal[
+        "EMBED", "REFERENCE", "HYBRID", "KEY_VALUE", "GRAPH_NODE", "WIDE_COLUMN"
+    ]
+    root_entity: str
+    embedded_entities: list[str] = Field(default_factory=list)
+    referenced_entities: list[str] = Field(default_factory=list)
+    field_mappings: list[TargetFieldMapping] = Field(default_factory=list)
+    indexes: list[str] = Field(default_factory=list)
+    validator_schema: dict[str, Any] | None = None
+
+
+class TargetNoSqlBlueprint(BaseModel):
+    """Validated Component 3 output contract passed to Component 2."""
+    target_engine: NoSqlEngine
+    collections: list[NoSqlCollectionPlan] = Field(default_factory=list)
+
+
+class SqlTablePlan(BaseModel):
+    """Normalized 3NF target SQL table plan emitted by Component 4."""
+    table_name: str
+    ddl: str
+    primary_keys: list[str] = Field(default_factory=list)
+    foreign_keys: list[str] = Field(default_factory=list)
+    field_mappings: list[TargetFieldMapping] = Field(default_factory=list)
+
+
+class TargetSqlBlueprint(BaseModel):
+    """Validated Component 4 output contract passed to Component 2."""
+    target_engine: SqlEngine
+    tables: list[SqlTablePlan] = Field(default_factory=list)
