@@ -144,6 +144,8 @@ export function LiveDeployPanel() {
         sqlEngine,
         noSqlEngine
     );
+    const targetEngine = direction === 'SQL_TO_NOSQL' ? noSqlEngine : sqlEngine;
+    const isMongoTarget = targetEngine === 'MongoDB';
     const hasCompletedJob = Boolean(currentJobId && jobStatus === 'COMPLETED');
 
     const handleDownloadViaChrome = async () => {
@@ -309,10 +311,19 @@ export function LiveDeployPanel() {
                             Export Converted Output (Chrome Download)
                         </h2>
                         <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-0.5">
-                            Downloads as{' '}
-                            <code className="font-mono text-blue-700 dark:text-sky-300">
-                                {suggestedFilename}
-                            </code>
+                            {hasCompletedJob ? (
+                                <>
+                                    Downloads as{' '}
+                                    <code className="font-mono text-blue-700 dark:text-sky-300">
+                                        {suggestedFilename}
+                                    </code>
+                                </>
+                            ) : (
+                                <>
+                                    Run a migration in <span className="font-medium">1. Migration Setup</span> first (will export for{' '}
+                                    <span className="font-mono text-blue-700 dark:text-sky-300">{targetEngine}</span>).
+                                </>
+                            )}
                         </p>
                     </div>
 
@@ -338,25 +349,53 @@ export function LiveDeployPanel() {
                 </label>
             </div>
 
-            {/* Section 2: Live MongoDB / Atlas Deployer */}
+            {/* Section 2: Engine-Aware Live Deploy */}
             <div className="bg-white dark:bg-[#0b1533] border border-slate-200 dark:border-[#1b2f5c] rounded-xl p-6 shadow-sm dark:shadow-none space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                             <Rocket className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                            Live Deploy to MongoDB / MongoDB Atlas
+                            Live Deploy to {isMongoTarget ? 'MongoDB / MongoDB Atlas' : targetEngine}
                         </h2>
                         <p className="text-xs text-slate-600 dark:text-blue-200/70 mt-0.5">
-                            Converts <code className="font-mono">$numberDecimal</code> → BSON{' '}
-                            <code className="font-mono">Decimal128</code> and temporal fields → BSON{' '}
-                            <code className="font-mono">ISODate</code>, creates PK/FK indexes, and verifies live counts.
+                            {isMongoTarget ? (
+                                <>
+                                    Converts <code className="font-mono">$numberDecimal</code> → BSON{' '}
+                                    <code className="font-mono">Decimal128</code> and temporal fields → BSON{' '}
+                                    <code className="font-mono">ISODate</code>, creates PK/FK indexes, and verifies live counts.
+                                </>
+                            ) : (
+                                <>
+                                    Target engine is set to <span className="font-semibold">{targetEngine}</span>. Direct live cluster deployment is currently supported for MongoDB / MongoDB Atlas.
+                                </>
+                            )}
                         </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                        <Lock className="w-3 h-3" />
-                        URI kept in memory only (never logged or saved)
-                    </span>
+                    {isMongoTarget && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                            <Lock className="w-3 h-3" />
+                            URI kept in memory only (never logged or saved)
+                        </span>
+                    )}
                 </div>
+
+                {!isMongoTarget ? (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <div>
+                            <p className="font-semibold">
+                                Live Deploy Adapter Not Active for {targetEngine}
+                            </p>
+                            <p className="mt-0.5 text-[11px] opacity-90">
+                                Use <strong>Download via Chrome</strong> above to export your{' '}
+                                <code className="font-mono">*_Translated_into_{targetEngine.replace(/\s+/g, '_')}.json</code>{' '}
+                                artifact, or switch the target engine to <strong>MongoDB</strong> in{' '}
+                                <strong>1. Migration Setup</strong> for direct Atlas deployment.
+                            </p>
+                        </div>
+                    </div>
+                ) : (
+                    <>
 
                 {/* Artifact Source Selector */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -540,6 +579,8 @@ export function LiveDeployPanel() {
                         {busy === 'execute' ? 'Deploying to MongoDB...' : '2. Deploy & Verify Live'}
                     </button>
                 </div>
+                    </>
+                )}
             </div>
 
             {/* Pre-flight Check Result */}
